@@ -22,15 +22,15 @@
         <button id="minigame-cancel" type="button">Cancelar</button>
       </div>
 
-      <!-- Barra de profundidad para la jeringa -->
-      <div id="needle-gauge-box" class="hidden">
-        <div class="gauge-label">Profundidad de inyección</div>
-        <div id="needle-track">
-          <div id="needle-target-zone"></div>
-          <div id="needle-fill"></div>
+      <!-- Barra de profundidad para las pinzas -->
+      <div id="tweezer-gauge-box" class="hidden">
+        <div class="gauge-label">Profundidad de manipulación</div>
+        <div id="tweezer-track">
+          <div id="tweezer-target-zone"></div>
+          <div id="tweezer-fill"></div>
         </div>
-        <div id="needle-feedback"></div>
-        <button id="needle-hold-btn" type="button">Mantener para inyectar (o Espacio)</button>
+        <div id="tweezer-feedback"></div>
+        <button id="tweezer-hold-btn" type="button">Mantener para manipular (o Espacio)</button>
       </div>
     </div>
 
@@ -50,6 +50,15 @@
           <span id="wrap-count-text">0 / 3</span>
           <small>vueltas</small>
         </div>
+      </div>
+    </div>
+
+    <!-- Captura de arrastre para desinfectar con el botiquín -->
+    <div id="scrub-overlay" class="hidden">
+      <div id="scrub-box">
+        <div class="gauge-label">Desinfectando la herida</div>
+        <div id="scrub-track"><div id="scrub-fill"></div></div>
+        <div id="scrub-text">0 / 8 pasadas</div>
       </div>
     </div>
 
@@ -171,7 +180,7 @@
         background: rgba(239, 68, 68, 0.6);
       }
 
-      #needle-gauge-box {
+      #tweezer-gauge-box {
         pointer-events: auto;
         background: rgba(15, 23, 42, 0.9);
         border: 1px solid rgba(255, 255, 255, 0.2);
@@ -189,7 +198,7 @@
         font-weight: bold;
       }
 
-      #needle-track {
+      #tweezer-track {
         position: relative;
         width: 100%;
         height: 26px;
@@ -201,7 +210,7 @@
       }
 
       /* Zona correcta: 65% a 85% */
-      #needle-target-zone {
+      #tweezer-target-zone {
         position: absolute;
         left: 65%;
         width: 20%;
@@ -213,7 +222,7 @@
         z-index: 1;
       }
 
-      #needle-fill {
+      #tweezer-fill {
         position: absolute;
         left: 0;
         top: 0;
@@ -224,14 +233,14 @@
         opacity: 0.85;
       }
 
-      #needle-feedback {
+      #tweezer-feedback {
         min-height: 18px;
         font-size: 13px;
         color: #fca5a5;
         margin-bottom: 8px;
       }
 
-      #needle-hold-btn {
+      #tweezer-hold-btn {
         width: 100%;
         padding: 10px 14px;
         font-size: 14px;
@@ -244,7 +253,7 @@
         user-select: none;
       }
 
-      #needle-hold-btn:active {
+      #tweezer-hold-btn:active {
         background: #0284c7;
       }
 
@@ -274,6 +283,58 @@
         border-radius: 50%;
       }
 
+      #scrub-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 4500;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+      }
+
+      #scrub-overlay:active {
+        cursor: grabbing;
+      }
+
+      #scrub-box {
+        position: absolute;
+        left: 50%;
+        bottom: 40px;
+        transform: translateX(-50%);
+        width: 320px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 14px;
+        padding: 14px 20px;
+        color: #ffffff;
+        text-align: center;
+        font-family: Arial, sans-serif;
+        pointer-events: none;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      }
+
+      #scrub-track {
+        width: 100%;
+        height: 20px;
+        background: #1e293b;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        margin-bottom: 8px;
+      }
+
+      #scrub-fill {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #a78bfa, #4ade80);
+        transition: width 0.1s linear;
+      }
+
+      #scrub-text {
+        font-size: 13px;
+        color: #cbd5e1;
+      }
+
       #wrap-center-label {
         position: absolute;
         text-align: center;
@@ -299,9 +360,9 @@
         <a-asset-item id="male1" src="activos/male1.glb"></a-asset-item>
         <a-asset-item id="hospital" src="activos/hospital.glb"></a-asset-item>
         <a-asset-item id="bandage_r" src="activos/bandage_r.glb"></a-asset-item>
-        <a-asset-item id="jeringa" src="activos/jeringa.glb"></a-asset-item>
         <a-asset-item id="bandage" src="activos/bandage.glb"></a-asset-item>
-        <a-asset-item id="botiquin" src="activos/botiquin.glb"></a-asset-item>
+        <a-asset-item id="firstaid" src="activos/botiquin.glb"></a-asset-item>
+        <a-asset-item id="tweezer-model" src="activos/tweezer.glb"></a-asset-item>
         <a-asset-item id="IVfluid" src="activos/IVfluid.glb"></a-asset-item>
         <a-asset-item id="table_m" src="activos/table_m.glb"></a-asset-item>
         <a-asset-item id="icono_ambulancia" src="activos/icono_ambulancia.glb"></a-asset-item>
@@ -317,8 +378,8 @@
       <!-- Paciente -->
       <a-entity id="patient" gltf-model="#male1" position="1.2 0.75 -0.7" rotation="-85 -90 0" scale="0.3 0.3 0.3"></a-entity>
 
-      <!-- Jeringa animada en 3D durante el minijuego -->
-      <a-entity id="active-needle" gltf-model="#jeringa" visible="false" scale="0.9 0.9 0.9" rotation="180 0 0"></a-entity>
+      <!-- Pinzas animadas en 3D durante el minijuego -->
+      <a-entity id="active-tweezer" gltf-model="#tweezer-model" visible="false" scale="0.01 0.01 0.01" rotation="-50 0 0"></a-entity>
 
       <!-- Marcador visual sobre el punto de interacción -->
       <a-ring id="patient-marker" visible="false" radius-inner="0.08" radius-outer="0.12" color="#38BDF8"
@@ -376,18 +437,18 @@
       <a-text id="bandager-text" value="Vendajes" position="-0.5 1 -0.5" rotation="0 0 0"
         align="center" width="2" color="#FFFFFF" visible="false"></a-text>
 
-      <a-entity id="bandaid" class="interactivo" gltf-model="#bandage" position="0.4 0.8 -0.5" rotation="30 0 0" scale="0.1 0.1 0.1"
-        animation__enter="property: scale; to: 0.12 0.12 0.12; dur: 200; startEvents: mouseenter"
-        animation__leave="property: scale; to: 0.1 0.1 0.1; dur: 200; startEvents: mouseleave"
+      <a-entity id="botiquin" class="interactivo" gltf-model="#firstaid" position="0.4 0.8 -0.5" rotation="0 0 0" scale="0.5 0.5 0.5"
+        animation__enter="property: scale; to: 0.6 0.6 0.6; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 0.5 0.5 0.5; dur: 200; startEvents: mouseleave"
         sound="src: #interact; on: click; positional: true"></a-entity>
-      <a-text id="bandaid-text" value="Parche curita" position="0.4 1 -0.5" rotation="0 0 0"
+      <a-text id="botiquin-text" value="Botiquin" position="0.4 1.1 -0.5" rotation="0 0 0"
         align="center" width="2" color="#FFFFFF" visible="false"></a-text>
 
-      <a-entity class="interactivo" id="needle" gltf-model="#jeringa" position="0 0.8 -0.5" rotation="90 0 0" scale="1 1 1"
-        animation__enter="property: scale; to: 1.2 1.2 1.2; dur: 200; startEvents: mouseenter"
-        animation__leave="property: scale; to: 1 1 1; dur: 200; startEvents: mouseleave"
+      <a-entity class="interactivo" id="tweezer" gltf-model="#tweezer-model" position="0 0.8 -0.5" rotation="-50 180 0" scale="0.01 0.01 0.01"
+        animation__enter="property: scale; to: 0.012 0.012 0.012; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 0.01 0.01 0.01; dur: 200; startEvents: mouseleave"
         sound="src: #interact; on: click; positional: true"></a-entity>
-      <a-text id="needle-text" value="Jeringa de anestesia" position="0 1 -0.5" rotation="0 0 0"
+      <a-text id="tweezer-text" value="Pinzas" position="0 1 -0.5" rotation="0 0 0"
         align="center" width="2" color="#FFFFFF" visible="false"></a-text>
 
       <a-entity gltf-model="#table_m" position="-0.1 0.3 -0.6" rotation="0 0 0" scale="1 1.5 1"></a-entity>
@@ -398,8 +459,7 @@
         animation__leave="property: scale; to: 0.2 0.2 0.2; dur: 200; startEvents: mouseleave"
         animation="property: rotation; from: 0 0 0; to: 0 360 0; loop: true; dur: 3000; easing: linear"
         sound="src: #interact; on: click; positional: true"></a-entity>
-      <a-text id="hint-1" value="Esguince de tobillo,
-        inicia con analgesicos y coloca el vendaje" position="-1 1 1" rotation="0 50 0"
+      <a-text id="hint-1" value="Brazo roto, quita los huesos rotos dos veces, desinfecta y aplica el vendaje" position="-1 1 1" rotation="0 50 0"
         align="center" width="2" color="#FFFFFF" visible="false"></a-text>
 
       <a-entity id="player-camera" camera="fov:60" look-controls wasd-controls camera-boundary position="1 1.3 3" rotation="0 0 0"
@@ -427,7 +487,7 @@
       const errorSound = document.querySelector('#error');
 
       const patientEl = document.querySelector('#patient');
-      const activeNeedleEl = document.querySelector('#active-needle');
+      const activeTweezerEl = document.querySelector('#active-tweezer');
       const patientMarkerEl = document.querySelector('#patient-marker');
       const bandageWrapGroup = document.querySelector('#bandage-wrap-group');
       const wrapCoils = Array.from(document.querySelectorAll('.wrap-coil'));
@@ -438,10 +498,14 @@
       const minigameSubtitle = document.querySelector('#minigame-subtitle');
       const minigameCancelBtn = document.querySelector('#minigame-cancel');
 
-      const needleGaugeBox = document.querySelector('#needle-gauge-box');
-      const needleFill = document.querySelector('#needle-fill');
-      const needleFeedback = document.querySelector('#needle-feedback');
-      const needleHoldBtn = document.querySelector('#needle-hold-btn');
+      const tweezerGaugeBox = document.querySelector('#tweezer-gauge-box');
+      const tweezerFill = document.querySelector('#tweezer-fill');
+      const tweezerFeedback = document.querySelector('#tweezer-feedback');
+      const tweezerHoldBtn = document.querySelector('#tweezer-hold-btn');
+
+      const scrubOverlay = document.querySelector('#scrub-overlay');
+      const scrubFill = document.querySelector('#scrub-fill');
+      const scrubText = document.querySelector('#scrub-text');
 
       const wrapOverlay = document.querySelector('#wrap-overlay');
       const wrapRingUi = document.querySelector('#wrap-ring-ui');
@@ -524,15 +588,21 @@
   }
 });
 
-      const needle = document.querySelector('#needle');
-      const needleText = document.querySelector('#needle-text');
-      needle.addEventListener('mouseenter', () => needleText.setAttribute('visible', true));
-      needle.addEventListener('mouseleave', () => needleText.setAttribute('visible', false));
+      const tweezer = document.querySelector('#tweezer');
+      const tweezerText = document.querySelector('#tweezer-text');
+      tweezer.addEventListener('mouseenter', () => tweezerText.setAttribute('visible', true));
+      tweezer.addEventListener('mouseleave', () => tweezerText.setAttribute('visible', false));
 
-      const bandage = document.querySelector('#bandaid');
-      const bandageText = document.querySelector('#bandaid-text');
-      bandage.addEventListener('mouseenter', () => bandageText.setAttribute('visible', true));
-      bandage.addEventListener('mouseleave', () => bandageText.setAttribute('visible', false));
+     const firstaid = document.querySelector('#botiquin');
+const botiquinText = document.querySelector('#botiquin-text');
+
+firstaid.addEventListener('mouseenter', () => {
+  botiquinText.setAttribute('visible', true);
+});
+
+firstaid.addEventListener('mouseleave', () => {
+  botiquinText.setAttribute('visible', false);
+});
 
       const bandager = document.querySelector('#bandage-r');
       const bandagerText = document.querySelector('#bandager-text');
@@ -555,16 +625,26 @@
       let gameFinished = false;
 
       // Estado de minijuegos
-      let activeMinigame = null; // null | 'needle' | 'bandage'
-      let needlePhase = null;    // null | 'aim' | 'inject'
+      let activeMinigame = null; // null | 'tweezer' | 'disinfect' | 'bandage'
+      let tweezerPhase = null;    // null | 'aim' | 'inject'
       let bandagePhase = null;   // null | 'aim' | 'wrap'
+      let disinfectPhase = null; // null | 'aim' | 'scrub'
 
-      // Variables minijuego de jeringa
-      let needleTargetPoint = null;
-      let needleProgress = 0;
-      let isPressingNeedle = false;
-      let needleRafId = null;
-      let lastNeedleFrame = 0;
+      // Variables minijuego de desinfección
+      const SCRUB_SWIPES_REQUIRED = 8;
+      const SCRUB_MIN_SWIPE_PX = 60;
+      let isScrubbing = false;
+      let scrubSwipes = 0;
+      let scrubLastX = 0;
+      let scrubDir = 0;
+      let scrubSegmentLen = 0;
+
+      // Variables minijuego de pinzas
+      let tweezerTargetPoint = null;
+      let tweezerProgress = 0;
+      let isPressingTweezer = false;
+      let tweezerRafId = null;
+      let lastTweezerFrame = 0;
 
       // Variables minijuego de vendaje
       const WRAP_TURNS_REQUIRED = 3;
@@ -590,26 +670,33 @@
 
       function cleanupMinigame(keepBandage) {
         activeMinigame = null;
-        needlePhase = null;
+        tweezerPhase = null;
         bandagePhase = null;
-        isPressingNeedle = false;
+        disinfectPhase = null;
+        isScrubbing = false;
+        isPressingTweezer = false;
         isDraggingWrap = false;
         lastWrapAngle = null;
 
-        if (needleRafId) {
-          cancelAnimationFrame(needleRafId);
-          needleRafId = null;
+        if (tweezerRafId) {
+          cancelAnimationFrame(tweezerRafId);
+          tweezerRafId = null;
         }
 
         setPatientInteractive(false);
         setCameraLookEnabled(true);
 
         minigameHud.classList.add('hidden');
-        needleGaugeBox.classList.add('hidden');
+        tweezerGaugeBox.classList.add('hidden');
         wrapOverlay.classList.add('hidden');
+        scrubOverlay.classList.add('hidden');
         patientMarkerEl.setAttribute('visible', false);
-        activeNeedleEl.setAttribute('visible', false);
+        activeTweezerEl.setAttribute('visible', false);
 
+        // Detach the bandage from the patient while preserving its world position
+if (bandageWrapGroup.object3D.parent === patientEl.object3D) {
+  sceneEl.object3D.attach(bandageWrapGroup.object3D);
+}
         if (!keepBandage) {
           bandageWrapGroup.setAttribute('visible', false);
           wrapCoils.forEach((coil) => coil.setAttribute('visible', false));
@@ -625,134 +712,248 @@
 }
 
       minigameCancelBtn.addEventListener('click', () => {
-        cleanupMinigame(step >= 2);
+        cleanupMinigame(step >= 4);
       });
 
-      // --- MINIJUEGO 1: JERINGA ---
-      function startNeedleMinigame() {
-        activeMinigame = 'needle';
-        needlePhase = 'aim';
-        needleProgress = 0;
-        needleFill.style.width = '0%';
-        needleFeedback.textContent = '';
+      // --- MINIJUEGO 1: PINZAS ---
+      function startTweezerMinigame() {
+        activeMinigame = 'tweezer';
+        tweezerPhase = 'aim';
+        tweezerProgress = 0;
+        tweezerFill.style.width = '0%';
+        tweezerFeedback.textContent = '';
 
-        minigameTitle.textContent = 'Jeringa de anestesia';
-        minigameSubtitle.textContent = 'Haz clic en el paciente (male1) para insertar la aguja.';
+        minigameTitle.textContent = 'Pinzas';
+        minigameSubtitle.textContent = 'Haz clic en el paciente (male1) para utilizar las pinzas.';
         minigameHud.classList.remove('hidden');
-        needleGaugeBox.classList.add('hidden');
+        tweezerGaugeBox.classList.add('hidden');
 
         // Mostrar marcador sobre el paciente mientras apunta
+// Position the marker above the patient's chest
+const chestPosition = new THREE.Vector3(0, 0.45, 0);
+patientEl.object3D.localToWorld(chestPosition);
+
+patientMarkerEl.setAttribute(
+  'position',
+  `${chestPosition.x} ${chestPosition.y + 0.12} ${chestPosition.z}`
+);
+
+patientMarkerEl.setAttribute('color', '#38BDF8');
+patientMarkerEl.setAttribute('visible', true);
+
+        setPatientInteractive(true);
+      }
+
+      function beginTweezerInsertion(worldPoint) {
+        tweezerPhase = 'inject';
+        tweezerTargetPoint = worldPoint.clone();
+        tweezerProgress = 0;
+        tweezerFill.style.width = '0%';
+        tweezerFeedback.textContent = '';
+
+        setPatientInteractive(false);
+        setCameraLookEnabled(false);
+
+        const chestPosition = new THREE.Vector3(0, 0.45, 0);
+patientEl.object3D.localToWorld(chestPosition);
+
+activeTweezerEl.setAttribute(
+  'position',
+  `${chestPosition.x} ${chestPosition.y} ${chestPosition.z}`
+);
+
+activeTweezerEl.setAttribute('visible', true);
+
+        patientMarkerEl.setAttribute('position', `${worldPoint.x} ${worldPoint.y + 0.03} ${worldPoint.z}`);
+        activeTweezerEl.setAttribute('position', `${worldPoint.x} ${worldPoint.y + 0.35} ${worldPoint.z}`);
+        activeTweezerEl.setAttribute('visible', true);
+
+        minigameSubtitle.textContent = 'Mantén presionado para utilizar las pinzas hasta la zona verde y suelta.';
+        tweezerGaugeBox.classList.remove('hidden');
+      }
+
+      function updateTweezerPosition() {
+        if (!tweezerTargetPoint) return;
+        const startY = tweezerTargetPoint.y + 0.35;
+        const endY = tweezerTargetPoint.y + 0.04;
+        const currentY = startY + (endY - startY) * (tweezerProgress / 100);
+        activeTweezerEl.setAttribute('position', `${tweezerTargetPoint.x} ${currentY} ${tweezerTargetPoint.z}`);
+      }
+
+      function stepTweezerLoop(timestamp) {
+        if (!isPressingTweezer || activeMinigame !== 'tweezer' || tweezerPhase !== 'inject') {
+          tweezerRafId = null;
+          return;
+        }
+        if (!lastTweezerFrame) lastTweezerFrame = timestamp;
+        const dt = (timestamp - lastTweezerFrame) / 1000;
+        lastTweezerFrame = timestamp;
+
+        tweezerProgress = Math.min(100, tweezerProgress + dt * 55);
+        tweezerFill.style.width = `${tweezerProgress}%`;
+        updateTweezerPosition();
+
+        if (tweezerProgress >= 100) {
+          finishTweezerPress();
+          return;
+        }
+        tweezerRafId = requestAnimationFrame(stepTweezerLoop);
+      }
+
+      function startTweezerPress() {
+        if (activeMinigame !== 'tweezer' || tweezerPhase !== 'inject' || isPressingTweezer) return;
+        isPressingTweezer = true;
+        tweezerFeedback.textContent = '';
+        lastTweezerFrame = 0;
+        tweezerRafId = requestAnimationFrame(stepTweezerLoop);
+      }
+
+      function finishTweezerPress() {
+        if (!isPressingTweezer) return;
+        isPressingTweezer = false;
+        if (tweezerRafId) {
+          cancelAnimationFrame(tweezerRafId);
+          tweezerRafId = null;
+        }
+
+        if (tweezerProgress >= 65 && tweezerProgress <= 85) {
+          // Éxito al utilizar las pinzas
+          step += 1; // 0 -> 1 (primera vez), 1 -> 2 (segunda vez)
+          showCorrectMessage();
+          playSound(correcto1Sound);
+          cleanupMinigame(false);
+          console.log('Correcto: Pinzas utilizadas (' + step + '/2)');
+        } else {
+          // Reintentar la utilización
+          playSound(errorSound);
+          tweezerFeedback.textContent = tweezerProgress < 65
+            ? 'Muy superficial. Mantén un poco más hasta la zona verde.'
+            : 'Demasiado profundo. Suelta dentro de la zona verde.';
+          tweezerProgress = 0;
+          tweezerFill.style.width = '0%';
+          updateTweezerPosition();
+        }
+      }
+
+      tweezerHoldBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        startTweezerPress();
+      });
+      window.addEventListener('pointerup', () => {
+        if (isPressingTweezer) finishTweezerPress();
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && activeMinigame === 'tweezer' && tweezerPhase === 'inject') {
+          e.preventDefault();
+          if (!e.repeat) startTweezerPress();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && isPressingTweezer) {
+          e.preventDefault();
+          finishTweezerPress();
+        }
+      });
+
+      // --- MINIJUEGO 2: DESINFECTAR CON EL BOTIQUÍN ---
+      function startDisinfectMinigame() {
+        activeMinigame = 'disinfect';
+        disinfectPhase = 'aim';
+        scrubSwipes = 0;
+        scrubDir = 0;
+        scrubSegmentLen = 0;
+
+        minigameTitle.textContent = 'Botiquín';
+        minigameSubtitle.textContent = 'Haz clic sobre la herida del paciente (male1) para desinfectar.';
+        minigameHud.classList.remove('hidden');
+        tweezerGaugeBox.classList.add('hidden');
+
         const patientPos = new THREE.Vector3();
         patientEl.object3D.getWorldPosition(patientPos);
         patientMarkerEl.setAttribute('position', `${patientPos.x} ${patientPos.y + 0.22} ${patientPos.z}`);
-        patientMarkerEl.setAttribute('color', '#38BDF8');
+        patientMarkerEl.setAttribute('color', '#A78BFA');
         patientMarkerEl.setAttribute('visible', true);
 
         setPatientInteractive(true);
       }
 
-      function beginNeedleInsertion(worldPoint) {
-        needlePhase = 'inject';
-        needleTargetPoint = worldPoint.clone();
-        needleProgress = 0;
-        needleFill.style.width = '0%';
-        needleFeedback.textContent = '';
+      function beginDisinfectScrub(worldPoint) {
+        disinfectPhase = 'scrub';
+        scrubSwipes = 0;
+        scrubDir = 0;
+        scrubSegmentLen = 0;
 
         setPatientInteractive(false);
         setCameraLookEnabled(false);
 
         patientMarkerEl.setAttribute('position', `${worldPoint.x} ${worldPoint.y + 0.03} ${worldPoint.z}`);
-        activeNeedleEl.setAttribute('position', `${worldPoint.x} ${worldPoint.y + 0.35} ${worldPoint.z}`);
-        activeNeedleEl.setAttribute('visible', true);
+        updateScrubVisuals(0);
 
-        minigameSubtitle.textContent = 'Mantén presionado para insertar la aguja hasta la zona verde y suelta.';
-        needleGaugeBox.classList.remove('hidden');
+        minigameSubtitle.textContent = 'Mantén presionado y frota de lado a lado (' + SCRUB_SWIPES_REQUIRED + ' pasadas).';
+        scrubOverlay.classList.remove('hidden');
       }
 
-      function updateNeedlePosition() {
-        if (!needleTargetPoint) return;
-        const startY = needleTargetPoint.y + 0.35;
-        const endY = needleTargetPoint.y + 0.04;
-        const currentY = startY + (endY - startY) * (needleProgress / 100);
-        activeNeedleEl.setAttribute('position', `${needleTargetPoint.x} ${currentY} ${needleTargetPoint.z}`);
+      function updateScrubVisuals(progress) {
+        const clamped = Math.max(0, Math.min(1, progress));
+        scrubFill.style.width = `${clamped * 100}%`;
+        scrubText.textContent = `${scrubSwipes} / ${SCRUB_SWIPES_REQUIRED} pasadas`;
+        patientMarkerEl.setAttribute('color', clamped >= 1 ? '#4ADE80' : '#A78BFA');
       }
 
-      function stepNeedleLoop(timestamp) {
-        if (!isPressingNeedle || activeMinigame !== 'needle' || needlePhase !== 'inject') {
-          needleRafId = null;
-          return;
-        }
-        if (!lastNeedleFrame) lastNeedleFrame = timestamp;
-        const dt = (timestamp - lastNeedleFrame) / 1000;
-        lastNeedleFrame = timestamp;
+      scrubOverlay.addEventListener('pointerdown', (e) => {
+        if (activeMinigame !== 'disinfect' || disinfectPhase !== 'scrub') return;
+        isScrubbing = true;
+        scrubOverlay.setPointerCapture(e.pointerId);
+        scrubLastX = e.clientX;
+        scrubDir = 0;
+        scrubSegmentLen = 0;
+      });
 
-        needleProgress = Math.min(100, needleProgress + dt * 55);
-        needleFill.style.width = `${needleProgress}%`;
-        updateNeedlePosition();
+      scrubOverlay.addEventListener('pointermove', (e) => {
+        if (!isScrubbing || activeMinigame !== 'disinfect' || disinfectPhase !== 'scrub') return;
 
-        if (needleProgress >= 100) {
-          finishNeedlePress();
-          return;
-        }
-        needleRafId = requestAnimationFrame(stepNeedleLoop);
-      }
+        const dx = e.clientX - scrubLastX;
+        if (Math.abs(dx) < 2) return;
+        scrubLastX = e.clientX;
 
-      function startNeedlePress() {
-        if (activeMinigame !== 'needle' || needlePhase !== 'inject' || isPressingNeedle) return;
-        isPressingNeedle = true;
-        needleFeedback.textContent = '';
-        lastNeedleFrame = 0;
-        needleRafId = requestAnimationFrame(stepNeedleLoop);
-      }
-
-      function finishNeedlePress() {
-        if (!isPressingNeedle) return;
-        isPressingNeedle = false;
-        if (needleRafId) {
-          cancelAnimationFrame(needleRafId);
-          needleRafId = null;
-        }
-
-        if (needleProgress >= 65 && needleProgress <= 85) {
-          // Éxito al insertar la aguja
-          step = 1;
-          showCorrectMessage();
-          playSound(correcto1Sound);
-          cleanupMinigame(false);
-          console.log('Correcto: Jeringa insertada en male1');
+        const dir = dx > 0 ? 1 : -1;
+        if (scrubDir === 0 || dir === scrubDir) {
+          scrubDir = dir;
+          scrubSegmentLen += Math.abs(dx);
         } else {
-          // Reintentar la inserción
-          playSound(errorSound);
-          needleFeedback.textContent = needleProgress < 65
-            ? 'Muy superficial. Mantén un poco más hasta la zona verde.'
-            : 'Demasiado profundo. Suelta dentro de la zona verde.';
-          needleProgress = 0;
-          needleFill.style.width = '0%';
-          updateNeedlePosition();
+          // Cambio de dirección: cuenta como pasada si el tramo fue lo bastante largo
+          if (scrubSegmentLen >= SCRUB_MIN_SWIPE_PX) {
+            scrubSwipes += 1;
+            updateScrubVisuals(scrubSwipes / SCRUB_SWIPES_REQUIRED);
+            if (scrubSwipes >= SCRUB_SWIPES_REQUIRED) {
+              isScrubbing = false;
+              completeDisinfectMinigame();
+              return;
+            }
+          }
+          scrubDir = dir;
+          scrubSegmentLen = Math.abs(dx);
         }
+      });
+
+      function stopScrub() {
+        isScrubbing = false;
+        scrubDir = 0;
+        scrubSegmentLen = 0;
       }
 
-      needleHoldBtn.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        startNeedlePress();
-      });
-      window.addEventListener('pointerup', () => {
-        if (isPressingNeedle) finishNeedlePress();
-      });
-      window.addEventListener('keydown', (e) => {
-        if (e.code === 'Space' && activeMinigame === 'needle' && needlePhase === 'inject') {
-          e.preventDefault();
-          if (!e.repeat) startNeedlePress();
-        }
-      });
-      window.addEventListener('keyup', (e) => {
-        if (e.code === 'Space' && isPressingNeedle) {
-          e.preventDefault();
-          finishNeedlePress();
-        }
-      });
+      scrubOverlay.addEventListener('pointerup', stopScrub);
+      scrubOverlay.addEventListener('pointercancel', stopScrub);
 
-      // --- MINIJUEGO 2: VENDAJE EN LA PIERNA ---
+      function completeDisinfectMinigame() {
+        cleanupMinigame(false);
+        step = 3;
+        showCorrectMessage();
+        playSound(correcto1Sound);
+        console.log('Correcto: Herida desinfectada con el botiquín');
+      }
+
+      // --- MINIJUEGO 3: VENDAJE EN LA PIERNA ---
       function startBandageMinigame() {
         activeMinigame = 'bandage';
         bandagePhase = 'aim';
@@ -762,7 +963,7 @@
         minigameTitle.textContent = 'Vendaje de pierna';
         minigameSubtitle.textContent = 'Haz clic sobre la pierna del paciente (male1) para comenzar a vendar.';
         minigameHud.classList.remove('hidden');
-        needleGaugeBox.classList.add('hidden');
+        tweezerGaugeBox.classList.add('hidden');
 
         const patientPos = new THREE.Vector3();
         patientEl.object3D.getWorldPosition(patientPos);
@@ -773,28 +974,47 @@
         setPatientInteractive(true);
       }
 
-      function beginBandageWrap(legWorldPoint) {
-        bandagePhase = 'wrap';
-        totalWrapRadians = 0;
-        lastWrapAngle = null;
+      function beginBandageWrap(armWorldPoint) {
+  bandagePhase = 'wrap';
+  totalWrapRadians = 0;
+  lastWrapAngle = null;
 
-        setPatientInteractive(false);
-        setCameraLookEnabled(false);
+  setPatientInteractive(false);
+  setCameraLookEnabled(false);
 
-        patientMarkerEl.setAttribute('visible', false);
-        bandageWrapGroup.setAttribute('position', `${legWorldPoint.x} ${legWorldPoint.y + 0.02} ${legWorldPoint.z}`);
-        bandageWrapGroup.setAttribute('visible', true);
-        wrapCoils.forEach((coil) => coil.setAttribute('visible', false));
+  patientMarkerEl.setAttribute('visible', false);
 
-        wrapCenter = getScreenPosition(legWorldPoint);
-        wrapRingUi.style.left = `${wrapCenter.x}px`;
-        wrapRingUi.style.top = `${wrapCenter.y}px`;
-        wrapProgressCircle.style.strokeDashoffset = WRAP_CIRCUMFERENCE;
-        wrapCountText.textContent = `0 / ${WRAP_TURNS_REQUIRED}`;
+  // Position the bandage directly on the selected point of the arm
+  bandageWrapGroup.object3D.position.copy(
+    patientEl.object3D.worldToLocal(armWorldPoint.clone())
+  );
 
-        minigameSubtitle.textContent = 'Mantén presionado y arrastra en círculos alrededor de la pierna (3 vueltas).';
-        wrapOverlay.classList.remove('hidden');
-      }
+  // Keep the bandage attached to the patient's transformation
+  patientEl.object3D.add(bandageWrapGroup.object3D);
+
+  bandageWrapGroup.setAttribute('visible', true);
+
+  wrapCoils.forEach((coil) => coil.setAttribute('visible', false));
+
+// Get the actual world position of the bandage
+const ringWorldPosition = new THREE.Vector3();
+bandageWrapGroup.object3D.getWorldPosition(ringWorldPosition);
+
+// Project the position onto the screen
+wrapCenter = getScreenPosition(ringWorldPosition);
+
+// Move the minigame ring above the patient's arm
+wrapRingUi.style.left = `${wrapCenter.x}px`;
+wrapRingUi.style.top = `${wrapCenter.y - 40}px`;
+
+  wrapProgressCircle.style.strokeDashoffset = WRAP_CIRCUMFERENCE;
+  wrapCountText.textContent = `0 / ${WRAP_TURNS_REQUIRED}`;
+
+  minigameSubtitle.textContent =
+    'Mantén presionado y arrastra en círculos alrededor del brazo (3 vueltas).';
+
+  wrapOverlay.classList.remove('hidden');
+}
 
       function updateBandageVisuals(progress) {
         const clamped = Math.max(0, Math.min(1, progress));
@@ -854,7 +1074,7 @@
         updateBandageVisuals(1);
         cleanupMinigame(true); // Mantener el vendaje 3D puesto en la pierna
 
-        step = 2;
+        step = 4;
         gameFinished = true;
         showCorrectMessage();
         console.log('Correcto: Vendaje completado');
@@ -886,23 +1106,25 @@
           hitPoint.y += 0.2;
         }
 
-        if (activeMinigame === 'needle' && needlePhase === 'aim') {
-          beginNeedleInsertion(hitPoint);
-        } else if (activeMinigame === 'bandage' && bandagePhase === 'aim') {
-          beginBandageWrap(hitPoint);
-        }
+        if (activeMinigame === 'tweezer' && tweezerPhase === 'aim') {
+          beginTweezerInsertion(hitPoint);
+        } else if (activeMinigame === 'disinfect' && disinfectPhase === 'aim') {
+          beginDisinfectScrub(hitPoint);
+       } else if (activeMinigame === 'bandage' && bandagePhase === 'aim') {
+  beginBandageWrap(hitPoint);
+}
       });
 
-      // JERINGA
-      needle.addEventListener('click', function () {
+      // PINZAS
+      tweezer.addEventListener('click', function () {
   if (gameFinished || transitioning || activeMinigame) return;
 
-  if (step === 0) {
-    startNeedleMinigame();
-    console.log('Minijuego iniciado: Jeringa');
+  if (step === 0 || step === 1) {
+    startTweezerMinigame();
+    console.log('Minijuego iniciado: Pinzas (' + (step + 1) + '/2)');
   } else {
-    failGame('La jeringa debe utilizarse primero para adormecer el área.');
-    console.log('Incorrecto: Jeringa');
+    failGame('Las pinzas ya se usaron dos veces. Ahora hay que desinfectar con el botiquín.');
+    console.log('Incorrecto: Pinzas');
   }
 });
 
@@ -910,21 +1132,26 @@
       bandager.addEventListener('click', function () {
   if (gameFinished || transitioning || activeMinigame) return;
 
-  if (step === 1) {
+  if (step === 3) {
     startBandageMinigame();
     console.log('Minijuego iniciado: Bandage_r');
   } else {
-    failGame('Antes de vendar al paciente, hay que adormecer la zona para minimizar el dolor.');
+    failGame('Antes de vendar al paciente, hay que quitar los huesos con las pinzas (dos veces) y desinfectar con el botiquín.');
     console.log('Incorrecto: Bandage_r');
   }
 });
 
-      // BANDAGE NORMAL
-      bandage.addEventListener('click', function () {
+// BOTIQUIN
+firstaid.addEventListener('click', function () {
   if (gameFinished || transitioning || activeMinigame) return;
 
-  failGame('Parche curita solo se usa para heridas menores luego de desinfectar la zona.');
-  console.log('Incorrecto: Parche curita');
+  if (step === 2) {
+    startDisinfectMinigame();
+    console.log('Minijuego iniciado: Botiquín');
+  } else {
+    failGame('Primero hay que quitar los huesos rotos con las pinzas (dos veces) antes de desinfectar.');
+    console.log('Incorrecto: Botiquín');
+  }
 });
 
       function victoryTransition() {
