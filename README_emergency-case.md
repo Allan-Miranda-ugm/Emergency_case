@@ -24,6 +24,7 @@ Simulador de casos medicos, para estudiantes de medicina, con un objetivo de inm
   * **activos/icono\_ambulancia.glb**: modelo 3D. Origen: Poly.Pizza. Licencia: Gratis
   * **activos/IVfluid.glb**: modelo 3D. Origen: Poly.Pizza. Licencia: Gratis
   * **activos/jeringa.glb**: modelo 3D. Origen: Poly.Pizza. Licencia: Gratis
+  * **activos/botiquin.glb**: modelo 3D. Origen: Poly.Pizza. Licencia: Gratis
   * **activos/m\_aventurero.glb**: modelo 3D. Origen: Poly.Pizza. Licencia: Gratis
   * **activos/male1.glb**: modelo 3D. Origen: Poly.Pizza. Licencia: Gratis
   * **activos/street.glb**: modelo 3D. Origen: Poly.Pizza. Licencia: Gratis
