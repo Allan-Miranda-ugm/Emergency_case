@@ -6,7 +6,7 @@
     <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
   </head>
   <body>
-    <a-scene cursor="rayOrigin: mouse" raycaster="object: .menu-option">
+    <a-scene cursor="rayOrigin: mouse" raycaster="objects: .menu-option">
       <a-assets>
         <a-asset-item id="street" src="activos/street.glb"></a-asset-item>
         <a-asset-item id="ambulancia" src="activos/ambulancia.glb"></a-asset-item>        
@@ -16,66 +16,113 @@
       </a-assets>
       <a-entity gltf-model="#street" position="-5 5 -7" rotation="0 -50 0" scale="10 10 10"></a-entity>
       <a-entity gltf-model="#ambulancia" position="3 0.4 -7" rotation="0 100 0" scale="0.3 0.3 0.3"></a-entity>
-      <a-entity camera="fov:60" position="-2 1.6 0"
+      <a-entity id="camara" camera="fov:60" position="-2 1.6 0"
       sound="src: #ambient_city; loop: true; autoplay: true; positional: false; volume: 0.5"
       light="type: spot; color: #FFFFFF; intensity: 3; angle: 35; penumbra: 0.5; distance: 15"
-      position="0 0 -0.5"
-      rotation="0 0 0">
-      <a-entity id="mainMenu" position="0 0 -3">
-  <a-plane
-    position="-0.05 -0.1 -0.05"
-    width="3"
-    height="3"
-    color="#000000"
-    opacity="0.65">
-</a-plane>
-    <a-text
-        value="Simulador de emergencias"
-        align="center"
-        color="#FFFFFF"
-        width="5"
-        position="0 1 0">
-    </a-text>
-    <a-text
-        id="start"
-        value="CASO UNO"
-        align="center"
-        color="#FFFFFF"
-        width="3"
-        position="0 0 0"
-        class="menu-option"
-        sound="src: #interact; on: click; positional: true"
-        event-set__mouseenter="color: #FF4444"
-        event-set__mouseleave="color: #FFFFFF">
-    </a-text>
-    <a-text
-        id="opciones"
-        value="OPCIONES"
-        align="center"
-        color="#7f8c8d"
-        width="3"
-        position="0 -0.4 0"
-        class="menu-option"
-        sound="src: #interact; on: click; positional: true"
-        event-set__mouseenter="color: #FF4444"
-        event-set__mouseleave="color: #7f8c8d">
-    </a-text>
-    <a-text
-    class="interactivo"
-        id="resultados"
-        value="RESULTADOS"
-        align="center"
-        color="#7f8c8d"
-        width="3"
-        position="0 -0.8 0"
-        class="menu-option"
-        sound="src: #interact; on: click; positional: true"
-        event-set__mouseenter="color: #FF4444"
-        event-set__mouseleave="color: #7f8c8d">
-    </a-text>
+      rotation="0 0 0"
+      animation__to_instructions="property: position; to: -2 1.6 4.5; dur: 900; easing: easeInOutQuad; startEvents: go-instructions"
+      animation__to_menu="property: position; to: -2 1.6 0; dur: 900; easing: easeInOutQuad; startEvents: go-menu"></a-entity>
+    </a-entity>
 
-</a-entity>
-</a-entity>
+      <!-- Menú principal (en el mundo, a 3m frente a la cámara inicial) -->
+      <a-entity id="mainMenu" position="-2 1.6 -3">
+        <a-plane
+          position="-0.05 -0.1 -0.05"
+          width="3"
+          height="3"
+          color="#000000"
+          opacity="0.65">
+        </a-plane>
+        <a-text
+          value="Simulador de emergencias"
+          align="center"
+          color="#FFFFFF"
+          width="5"
+          position="0 1 0">
+        </a-text>
+        <a-text
+          id="start"
+          value="CASO UNO"
+          align="center"
+          color="#FFFFFF"
+          width="3"
+          position="0 0.2 0"
+          class="menu-btn menu-option"
+          geometry="primitive: plane; width: 1.8; height: 0.3"
+          material="opacity: 0; transparent: true">
+        </a-text>
+        <a-text
+          id="casodos"
+          value="CASO DOS"
+          align="center"
+          color="#FFFFFF"
+          width="3"
+          position="0 -0.15 0"
+          class="menu-btn menu-option"
+          geometry="primitive: plane; width: 1.8; height: 0.3"
+          material="opacity: 0; transparent: true">
+        </a-text>
+        <a-text
+          id="casotres"
+          value="CASO TRES"
+          align="center"
+          color="#FFFFFF"
+          width="3"
+          position="0 -0.5 0"
+          class="menu-btn menu-option"
+          geometry="primitive: plane; width: 1.8; height: 0.3"
+          material="opacity: 0; transparent: true">
+        </a-text>
+        <a-text
+          id="instrucciones"
+          value="INSTRUCCIONES"
+          align="center"
+          color="#FFFFFF"
+          width="3"
+          position="0 -0.85 0"
+          class="menu-btn menu-option"
+          geometry="primitive: plane; width: 1.8; height: 0.3"
+          material="opacity: 0; transparent: true">
+        </a-text>
+      </a-entity>
+
+      <a-entity id="instructionsMenu" position="-2 1.6 1.5">
+        <a-plane
+          position="-0.05 0.1 -0.05"
+          width="3.4"
+          height="2.5"
+          color="#000000"
+          opacity="0.85">
+        </a-plane>
+        <a-text
+          value="Instrucciones"
+          align="center"
+          color="#FFFFFF"
+          width="4.5"
+          position="0 1 0">
+        </a-text>
+        <a-text
+          value="1. Selecciona un caso para iniciar.\n2. Observa al paciente y usa el icono de ambulancia para obtener contexto.\n3. Elige las herramientas medicas en el orden correcto.\n4. Si cometes errores,el juego te permite reintentar. \n5. Anota tus resultados."
+          align="center"
+          color="#E2E8F0"
+          width="2.8"
+          wrap-count="38"
+          position="0 0.15 0">
+        </a-text>
+        <a-text
+          id="volver"
+          value="VOLVER"
+          align="center"
+          color="#FFFFFF"
+          width="3"
+          position="0 -0.8 0"
+          class="menu-btn"
+          geometry="primitive: plane; width: 1.8; height: 0.3"
+          material="opacity: 0; transparent: true">
+        </a-text>
+      </a-entity>
+
+      
 <a-entity light="type: spot; color: #e74c3c; intensity: 80; angle: 90; penumbra: 0.5; distance: 8" position="3 6 -6"
        animation="property: rotation; from: 0 0 0; to: 0 360 0; loop: true; dur: 1000; easing: linear"> </a-entity>
       <a-sky color="#1B2033"></a-sky>
@@ -85,87 +132,59 @@
       <a-light type="ambient" color="#8FA0D8" intensity="0.25"></a-light>
     </a-scene>
     <script>
+ const sceneEl = document.querySelector("a-scene");
+      const cam = document.querySelector("#camara");
+      const interactSound = document.querySelector("#interact");
+      const mainButtons = document.querySelectorAll("#mainMenu .menu-btn");
+      const instructionButtons = document.querySelectorAll("#instructionsMenu .menu-btn");
+      const allButtons = document.querySelectorAll(".menu-btn");
 
-    // Get the interaction sound
-    const interactSound = document.querySelector("#interact");
+      function setActiveMenu(menu) {
+        mainButtons.forEach((btn) => btn.classList.toggle("menu-option", menu === "main"));
+        instructionButtons.forEach((btn) => btn.classList.toggle("menu-option", menu === "instructions"));
 
+        const rc = sceneEl.components && sceneEl.components.raycaster;
+        if (rc) rc.refreshObjects();
+      }
 
-    // Get all menu options
-    const menuOptions = document.querySelectorAll(".menu-option");
+      function goToScene(url) {
+        const fade = document.querySelector("#fade");
+        fade.classList.add("active");
+        setTimeout(function () {
+          window.location.href = url;
+        }, 1000);
+      }
 
-
-    menuOptions.forEach(function(option) {
-
-        // MOUSE ENTER
-        option.addEventListener("mouseenter", function() {
-
-            // Change color
-            option.setAttribute("color", "#e74c3c");
-
-            // Make text slightly bigger
-            option.setAttribute("scale", "1.1 1.1 1.1");
-
+      allButtons.forEach(function (option) {
+        option.addEventListener("mouseenter", function () {
+          option.setAttribute("color", "#e74c3c");
+          option.setAttribute("scale", "1.1 1.1 1.1");
         });
 
-
-        // MOUSE LEAVE
-        option.addEventListener("mouseleave", function() {
-
-            // Return to white
-            option.setAttribute("color", "#FFFFFF");
-
-            // Return to normal size
-            option.setAttribute("scale", "1 1 1");
-
+        option.addEventListener("mouseleave", function () {
+          option.setAttribute("color", "#FFFFFF");
+          option.setAttribute("scale", "1 1 1");
         });
 
+        option.addEventListener("click", function () {
+          interactSound.currentTime = 0;
+          interactSound.play().catch(() => {});
 
-        // CLICK
-        option.addEventListener("click", function() {
-
-            // Play interaction sound
-            interactSound.currentTime = 0;
-            interactSound.play();
-
-
-            // Determine which option was clicked
-
-            if (option.id === "start") {
-
-    const fade = document.querySelector("#fade");
-
-    fade.classList.add("active");
-
-    setTimeout(function() {
-
-        window.location.href = "bosque.html";
-
-    }, 1000);
-
-}
-
-
-            else if (option.id === "opciones") {
-
-                console.log("OPCIONES");
-
-                // Your options-menu code goes here
-
-            }
-
-
-            else if (option.id === "resultados") {
-
-                console.log("RESULTADOS");
-
-                // Your results code goes here
-
-            }
-
+          if (option.id === "start") {
+            goToScene("bosque.html");
+          } else if (option.id === "casodos") {
+            goToScene("hospital.html");
+          } else if (option.id === "casotres") {
+            goToScene("calle.html");
+          } else if (option.id === "instrucciones") {
+            setActiveMenu("instructions");
+            cam.emit("go-instructions");
+          } else if (option.id === "volver") {
+            setActiveMenu("main");
+            cam.emit("go-menu");
+          }
         });
-
-    });
-
+      });
 </script>
 <div id="fade"></div>
 

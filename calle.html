@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Calle</title>
+    <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+  </head>
+  <body>
+    <div id="loading-screen">
+  <div id="loading-text">Llegando al paciente...</div>
+
+</div>
+    <div id="fade">
+      <h1 id="final-message">¡Paciente estable!</h1>
+    </div>
+
+    <!-- HUD de Minijuegos -->
+    <div id="minigame-hud" class="hidden">
+      <div id="minigame-banner">
+        <div id="minigame-title">Minijuego</div>
+        <div id="minigame-subtitle">Instrucción</div>
+        <button id="minigame-cancel" type="button">Cancelar</button>
+      </div>
+
+      <!-- Barra de presión para la toalla -->
+      <div id="pressure-gauge-box" class="hidden">
+        <div class="gauge-label" id="pressure-label">Presión aplicada: 0%</div>
+        <div id="pressure-track">
+          <div id="pressure-fill"></div>
+        </div>
+        <div id="pressure-feedback"></div>
+        <button id="pressure-hold-btn" type="button">Mantener para aplicar presión (o Espacio)</button>
+      </div>
+
+      <!-- Progreso de desinfección para el spray -->
+      <div id="spray-gauge-box" class="hidden">
+        <div class="gauge-label" id="spray-label">Aplicaciones de spray: 0 / 3</div>
+        <div id="spray-track">
+          <div id="spray-fill"></div>
+        </div>
+        <div id="spray-feedback"></div>
+      </div>
+
+      <!-- Barra de profundidad para las pinzas -->
+      <div id="tweezer-gauge-box" class="hidden">
+        <div class="gauge-label">Fuerza de agarre</div>
+        <div id="tweezer-track">
+          <div id="tweezer-target-zone"></div>
+          <div id="tweezer-fill"></div>
+        </div>
+        <div id="tweezer-feedback"></div>
+        <button id="tweezer-hold-btn" type="button">Mantener para sacar cristal (o Espacio)</button>
+      </div>
+    </div>
+
+    <!-- Captura de arrastre circular sobre la pierna para el vendaje -->
+    <div id="wrap-overlay" class="hidden">
+      <div id="wrap-ring-ui">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="54" stroke="rgba(255,255,255,0.25)" stroke-width="10" fill="none" />
+          <circle id="wrap-progress-circle" cx="70" cy="70" r="54"
+                  stroke="#4ADE80" stroke-width="10" fill="none"
+                  stroke-linecap="round"
+                  stroke-dasharray="339.292"
+                  stroke-dashoffset="339.292"
+                  transform="rotate(-90 70 70)" />
+        </svg>
+        <div id="wrap-center-label">
+          <span id="wrap-count-text">0 / 3</span>
+          <small>vueltas</small>
+        </div>
+      </div>
+    </div>
+
+    <style>
+      #loading-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #000000;
+  z-index: 10000;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  opacity: 1;
+  transition: opacity 1.5s ease;
+}
+
+#loading-text {
+  color: white;
+  font-family: Arial, sans-serif;
+  font-size: 24px;
+}
+
+#loading-screen.loaded {
+  opacity: 0;
+  pointer-events: none;
+}
+
+
+      #fade {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: black;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 1.5s ease;
+        z-index: 9999;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      #fade.active {
+        opacity: 1;
+      }
+
+      #final-message {
+        color: white;
+        font-size: 60px;
+        font-family: Arial, sans-serif;
+        opacity: 0;
+        transition: opacity 1s ease;
+      }
+
+      #fade.active #final-message {
+        opacity: 1;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      #minigame-hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5000;
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+
+      #minigame-banner {
+        pointer-events: auto;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+        padding: 12px 20px;
+        border-radius: 12px;
+        text-align: center;
+        max-width: 480px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      }
+
+      #minigame-title {
+        font-size: 18px;
+        font-weight: bold;
+        color: #7dd3fc;
+        margin-bottom: 4px;
+      }
+
+      #minigame-subtitle {
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+
+      #minigame-cancel {
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 6px;
+        padding: 5px 12px;
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      #minigame-cancel:hover {
+        background: rgba(239, 68, 68, 0.6);
+      }
+
+      #tweezer-gauge-box,
+      #pressure-gauge-box,
+      #spray-gauge-box {
+        pointer-events: auto;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 14px;
+        padding: 16px 22px;
+        color: #ffffff;
+        text-align: center;
+        width: 320px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      }
+
+      .gauge-label {
+        font-size: 14px;
+        margin-bottom: 10px;
+        font-weight: bold;
+      }
+
+      #tweezer-track,
+      #pressure-track,
+      #spray-track {
+        position: relative;
+        width: 100%;
+        height: 26px;
+        background: #1e293b;
+        border-radius: 13px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        margin-bottom: 10px;
+      }
+
+      /* Zona correcta: 65% a 85% */
+      #tweezer-target-zone {
+        position: absolute;
+        left: 65%;
+        width: 20%;
+        top: 0;
+        bottom: 0;
+        background: rgba(34, 197, 94, 0.55);
+        border-left: 2px solid #4ade80;
+        border-right: 2px solid #4ade80;
+        z-index: 1;
+      }
+
+      #tweezer-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 0%;
+        background: linear-gradient(90deg, #38bdf8, #facc15);
+        z-index: 2;
+        opacity: 0.85;
+      }
+
+      #pressure-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 0%;
+        background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e);
+        z-index: 2;
+        opacity: 0.9;
+      }
+
+      #spray-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 0%;
+        background: linear-gradient(90deg, #38bdf8, #4ade80);
+        z-index: 2;
+        opacity: 0.9;
+        transition: width 0.2s ease;
+      }
+
+      #tweezer-feedback,
+      #pressure-feedback,
+      #spray-feedback {
+        min-height: 18px;
+        font-size: 13px;
+        color: #fca5a5;
+        margin-bottom: 8px;
+      }
+
+      #tweezer-hold-btn,
+      #pressure-hold-btn {
+        width: 100%;
+        padding: 10px 14px;
+        font-size: 14px;
+        font-weight: bold;
+        border: none;
+        border-radius: 8px;
+        background: #0ea5e9;
+        color: #ffffff;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      #tweezer-hold-btn:active,
+      #pressure-hold-btn:active {
+        background: #0284c7;
+      }
+
+      #wrap-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 4500;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+      }
+
+      #wrap-overlay:active {
+        cursor: grabbing;
+      }
+
+      #wrap-ring-ui {
+        position: fixed;
+        width: 140px;
+        height: 140px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle, rgba(15, 23, 42, 0.45) 40%, transparent 72%);
+        border-radius: 50%;
+      }
+
+      #wrap-center-label {
+        position: absolute;
+        text-align: center;
+        color: #ffffff;
+        font-family: Arial, sans-serif;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      }
+
+      #wrap-center-label span {
+        display: block;
+        font-size: 20px;
+        font-weight: bold;
+      }
+
+      #wrap-center-label small {
+        font-size: 12px;
+        color: #cbd5e1;
+      }
+    </style>
+
+    <a-scene cursor="rayOrigin: mouse" raycaster="objects: .interactivo">
+      <a-assets>
+        <a-asset-item id="female1" src="activos/female1.glb"></a-asset-item>
+        <a-asset-item id="street" src="activos/street.glb"></a-asset-item>
+        <a-asset-item id="lamp" src="activos/lamp.glb"></a-asset-item>
+        <a-asset-item id="hospital" src="activos/hospital.glb"></a-asset-item>
+        <a-asset-item id="ambulancia" src="activos/ambulancia.glb"></a-asset-item>
+        <a-asset-item id="bed" src="activos/bed.glb"></a-asset-item>
+        <a-asset-item id="bandage_r" src="activos/bandage_r.glb"></a-asset-item>
+        <a-asset-item id="jeringa" src="activos/jeringa.glb"></a-asset-item>
+        <a-asset-item id="bandage" src="activos/bandage.glb"></a-asset-item>
+        <a-asset-item id="botiquin" src="activos/botiquin.glb"></a-asset-item>
+        <a-asset-item id="IVfluid" src="activos/IVfluid.glb"></a-asset-item>
+        <a-asset-item id="table_f" src="activos/table_f.glb"></a-asset-item>
+        <a-asset-item id="icono_ambulancia" src="activos/icono_ambulancia.glb"></a-asset-item>
+        <a-asset-item id="car" src="activos/car.glb"></a-asset-item>
+        <a-asset-item id="towel" src="activos/towel.glb"></a-asset-item>
+        <a-asset-item id="shard" src="activos/shard.glb"></a-asset-item>
+        <a-asset-item id="spray" src="activos/spray.glb"></a-asset-item>
+        <a-asset-item id="barrier" src="activos/barrier.glb"></a-asset-item>
+        <a-asset-item id="tweezer" src="activos/tweezer.glb"></a-asset-item>
+        <audio id="interact" src="sonidos/interact.mp3"></audio>
+        <audio id="finish" src="sonidos/finish.mp3"></audio>
+        <audio id="correcto_1" src="sonidos/correcto_1.mp3"></audio>
+        <audio id="correcto_2" src="sonidos/correcto_2.mp3"></audio>
+        <audio id="error" src="sonidos/error.mp3"></audio>
+        <audio id="ambient_city2" src="sonidos/ambient_city2.mp3"></audio>
+      </a-assets>
+
+
+      <!-- Paciente -->
+      <a-entity id="patient" gltf-model="#female1" position="0.8 0.2 0.5" rotation="-90 -30 0" scale="0.3 0.3 0.3"></a-entity>
+
+      <!-- Herida cortante visible en el estómago del paciente (en escena, sin alterar el modelo) -->
+      <a-entity id="stomach-wound" stomach-wound position="1.2855 0.2954 -0.3109" rotation="-90 -30 0"></a-entity>
+
+      <!-- Toalla colocada sobre el paciente junto al cristal -->
+      <a-entity id="active-towel" gltf-model="#towel" visible="false" position="1.235 0.293 -0.245" rotation="0 -30 0" scale="0.2 0.14 0.2"></a-entity>
+
+      <!-- Spray animado y niebla en 3D durante el minijuego -->
+      <a-entity id="active-spray" gltf-model="#spray" visible="false" position="1.18 0.44 -0.22" rotation="35 -30 0" scale="0.08 0.08 0.08"></a-entity>
+      <a-sphere id="spray-mist" visible="false" position="1.2855 0.315 -0.3109" radius="0.06"
+                material="color: #bae6fd; transparent: true; opacity: 0.65; depthWrite: false"></a-sphere>
+
+      <!-- Pinzas animadas en 3D durante el minijuego -->
+      <a-entity id="active-tweezer" gltf-model="#tweezer" visible="false" scale="0.01 0.01 0.01" rotation="-50 0 0"></a-entity>
+
+      <!-- Marcador visual sobre el punto de interacción -->
+      <a-ring id="patient-marker" visible="false" radius-inner="0.09" radius-outer="0.13" color="#38BDF8"
+              rotation="-90 0 0"
+              animation="property: scale; from: 0.9 0.9 0.9; to: 1.25 1.25 1.25; dir: alternate; loop: true; dur: 600">
+      </a-ring>
+
+      <!-- Venda 3D que se enrolla alrededor del torso -->
+      <a-entity id="bandage-wrap-group" visible="false" rotation="0 -30 0" scale="1.48 1.04 1">
+        <a-torus class="wrap-coil" visible="false" position="0 0 -0.075" radius="0.105" radius-tubular="0.014" color="#F8FAFC"></a-torus>
+        <a-torus class="wrap-coil" visible="false" position="0 0 -0.045" radius="0.107" radius-tubular="0.014" color="#E2E8F0"></a-torus>
+        <a-torus class="wrap-coil" visible="false" position="0 0 -0.015" radius="0.105" radius-tubular="0.014" color="#F8FAFC"></a-torus>
+        <a-torus class="wrap-coil" visible="false" position="0 0 0.015" radius="0.107" radius-tubular="0.014" color="#E2E8F0"></a-torus>
+        <a-torus class="wrap-coil" visible="false" position="0 0 0.045" radius="0.105" radius-tubular="0.014" color="#F8FAFC"></a-torus>
+        <a-torus class="wrap-coil" visible="false" position="0 0 0.075" radius="0.107" radius-tubular="0.014" color="#E2E8F0"></a-torus>
+      </a-entity>
+      
+      <a-entity id="barrier" gltf-model="#barrier" position="-8 0 1" rotation="0 -50 0" scale="1 1 1"></a-entity>
+      <a-entity id="barrier" gltf-model="#barrier" position="-5 0 3" rotation="0 -50 0" scale="1 1 1"></a-entity>
+      <a-entity id="barrier" gltf-model="#barrier" position="-3 0 5" rotation="0 -50 0" scale="1 1 1"></a-entity>
+      <a-plane id="carpet" rotation="-90 70 0" width="1.8" height="1" color="white" position="1.2 0.1 -0.3"></a-plane>
+
+      <a-entity id="spray" class="interactivo" gltf-model="#spray" position="-0.2 0.55 0.8" rotation="0 90 0" scale="0.1 0.1 0.1"
+        animation__enter="property: scale; to: 0.15 0.15 0.15; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 0.1 0.1 0.1; dur: 200; startEvents: mouseleave"
+        sound="src: #interact; on: click; positional: true"></a-entity>
+        <a-text id="spray-text" value="Spray" position="-0.2 1 0.8" rotation="0 80 0"
+        align="center" width="2" color="#FFFFFF" visible="false"></a-text>
+      <a-entity gltf-model="#table_f" position="-0.2 0.3 0" rotation="0 0 0" scale="0.4 0.4 0.6"></a-entity>
+      <a-entity class="interactivo" id="ambulance" gltf-model="#ambulancia" position="5 0 -4" rotation="0 130 0" scale="0.2 0.2 0.2"
+        animation__enter="property: scale; to: 0.21 0.21 0.21; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 0.2 0.2 0.2; dur: 200; startEvents: mouseleave"></a-entity>
+      <a-text value="Salir de ejercicio" id="exit-text" color="#FFFFFF" position="4 2.5 -3.3" rotation="0 -50 0"
+        align="center" width="4"></a-text>
+
+      <a-entity id="shard-entity" gltf-model="#shard" position="1.3 0.3 -0.3" rotation="0 0 0" scale="1 1 1"></a-entity>
+      <a-entity class="interactivo" id="bandage-r" gltf-model="#bandage_r" position="-0.2 0.6 0.4" rotation="90 0 0" scale="1 1 1"
+        animation__enter="property: scale; to: 1.2 1.2 1.2; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 1 1 1; dur: 200; startEvents: mouseleave"
+        sound="src: #interact; on: click; positional: true"></a-entity>
+      <a-text id="bandager-text" value="Vendajes" position="-0.2 1 0.4" rotation="0 80 0"
+        align="center" width="2" color="#FFFFFF" visible="false"></a-text>
+
+      <a-entity id="towel" class="interactivo" gltf-model="#towel" position="-0.2 0.6 -0.4" rotation="30 90 0" scale="0.5 0.5 0.5"
+        animation__enter="property: scale; to: 0.6 0.6 0.6; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 0.5 0.5 0.5; dur: 200; startEvents: mouseleave"
+        sound="src: #interact; on: click; positional: true"></a-entity>
+      <a-text id="towel-text" value="toalla" position="-0.2 1 -0.4" rotation="0 80 0"
+        align="center" width="2" color="#FFFFFF" visible="false"></a-text>
+
+      <a-entity class="interactivo" id="tweezer" gltf-model="#tweezer" position="-0.2 0.7 0" rotation="-50 0 0" scale="0.01 0.01 0.01"
+        animation__enter="property: scale; to: 0.015 0.015 0.015; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 0.01 0.01 0.01; dur: 200; startEvents: mouseleave"
+        sound="src: #interact; on: click; positional: true"></a-entity>
+      <a-text id="tweezer-text" value="Pinzas" position="-0.2 1 0" rotation="0 80 0"
+        align="center" width="2" color="#FFFFFF" visible="false"></a-text>
+
+
+      <a-entity id="hint1-icon" class="interactivo" gltf-model="#icono_ambulancia" position="3 0.5 0" rotation="0 -75 0" scale="0.2 0.2 0.2"
+        animation__enter="property: scale; to: 0.3 0.3 0.3; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 0.2 0.2 0.2; dur: 200; startEvents: mouseleave"
+        animation="property: rotation; from: 0 0 0; to: 0 360 0; loop: true; dur: 3000; easing: linear"
+        sound="src: #interact; on: click; positional: true"></a-entity>
+      <a-text id="hint-1" value="Accidente de auto, aplica presion, extrae el cristal, limpia el area, aplica vendajes." position="3 1 0" rotation="0 0 0"
+        align="center" width="2" color="#FFFFFF" visible="false"></a-text>
+
+      <a-entity id="player-camera" camera="fov:60" look-controls wasd-controls camera-boundary position="1 1.3 3" rotation="0 0 0"
+        sound="src: #ambient_city2; loop: true; autoplay: true; positional: false; volume: 0.5"
+        light="type: spot; color: #FFFFFF; intensity: 3; angle: 35; penumbra: 0.5; distance: 15">
+        <a-text id="correct-message" value="¡Bien!" position="0 0.3 -2" align="center" width="4" color="#00FF00" visible="false"></a-text>
+        <a-text id="fail-message" value="" position="0 0.3 -2" align="center" width="3" color="#FF0000" visible="false"></a-text>
+      </a-entity>
+
+      <a-entity id="crashed-car" gltf-model="#car" position="0 1 -5" rotation="0 0 87" scale="0.05 0.05 0.05" car-smoke="offset: 0 0.2 0; count: 35; color: #7a828e; opacity: 0.45; speed: 0.85"></a-entity>
+
+      <a-plane rotation="-90 50 0" width="50" height="30" color="grey"></a-plane>
+      <a-sky color="#1B2033"></a-sky>
+
+      <a-light type="ambient" color="#8FA0D8" intensity="0.25"></a-light>
+      <a-light type="point" color="#FF9A3C" intensity="3" position="0.5 1.5 0.5"></a-light>
+    
+      <a-entity gltf-model="#street" position="5 4.6 4" rotation="0 130 0" scale="10 10 10"></a-entity> 
+      <a-entity gltf-model="#street" position="-5 4.6 -7" rotation="0 -50 0" scale="10 10 10"></a-entity>
+      <a-entity gltf-model="#lamp" position="-1.4 0 -4" rotation="15 0 0" scale="0.3 0.3 0.3"></a-entity>
+    </a-scene>
+   
+
+    <script>
+      const sceneEl = document.querySelector('a-scene');
+      const cameraEl = document.querySelector('#player-camera');
+      const ambulance = document.querySelector('#ambulance');
+      const fade = document.querySelector('#fade');
+      const interactSound = document.querySelector('#interact');
+      const finishSound = document.querySelector('#finish');
+      const correcto1Sound = document.querySelector('#correcto_1');
+      const correcto2Sound = document.querySelector('#correcto_2');
+      const errorSound = document.querySelector('#error');
+
+      const patientEl = document.querySelector('#patient');
+      const shardEl = document.querySelector('#shard-entity');
+      const activeTowelEl = document.querySelector('#active-towel');
+      const activeSprayEl = document.querySelector('#active-spray');
+      const sprayMistEl = document.querySelector('#spray-mist');
+      const activeTweezerEl = document.querySelector('#active-tweezer');
+      const patientMarkerEl = document.querySelector('#patient-marker');
+      const bandageWrapGroup = document.querySelector('#bandage-wrap-group');
+      const wrapCoils = Array.from(document.querySelectorAll('.wrap-coil'));
+
+      // HUD elements
+      const minigameHud = document.querySelector('#minigame-hud');
+      const minigameTitle = document.querySelector('#minigame-title');
+      const minigameSubtitle = document.querySelector('#minigame-subtitle');
+      const minigameCancelBtn = document.querySelector('#minigame-cancel');
+
+      const pressureGaugeBox = document.querySelector('#pressure-gauge-box');
+      const pressureLabel = document.querySelector('#pressure-label');
+      const pressureFill = document.querySelector('#pressure-fill');
+      const pressureFeedback = document.querySelector('#pressure-feedback');
+      const pressureHoldBtn = document.querySelector('#pressure-hold-btn');
+
+      const sprayGaugeBox = document.querySelector('#spray-gauge-box');
+      const sprayLabel = document.querySelector('#spray-label');
+      const sprayFill = document.querySelector('#spray-fill');
+      const sprayFeedback = document.querySelector('#spray-feedback');
+
+      const tweezerGaugeBox = document.querySelector('#tweezer-gauge-box');
+      const tweezerFill = document.querySelector('#tweezer-fill');
+      const tweezerFeedback = document.querySelector('#tweezer-feedback');
+      const tweezerHoldBtn = document.querySelector('#tweezer-hold-btn');
+
+      const wrapOverlay = document.querySelector('#wrap-overlay');
+      const wrapRingUi = document.querySelector('#wrap-ring-ui');
+      const wrapProgressCircle = document.querySelector('#wrap-progress-circle');
+      const wrapCountText = document.querySelector('#wrap-count-text');
+
+      function playSound(sound) {
+        sound.pause();
+        sound.currentTime = 0;
+        return sound.play().catch(() => {});
+      }
+
+      function refreshRaycaster() {
+        const rc = sceneEl.components && sceneEl.components.raycaster;
+        if (rc) rc.refreshObjects();
+      }
+
+      function setPatientInteractive(enabled) {
+        if (enabled) {
+          patientEl.classList.add('interactivo');
+        } else {
+          patientEl.classList.remove('interactivo');
+        }
+        refreshRaycaster();
+      }
+
+      function setCameraLookEnabled(enabled) {
+        cameraEl.setAttribute('look-controls', 'enabled', enabled);
+      }
+
+      function getScreenPosition(worldPos) {
+        const threeCamera = sceneEl.camera;
+        if (!threeCamera) {
+          return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        }
+        const projected = worldPos.clone().project(threeCamera);
+        if (projected.z > 1) {
+          return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        }
+        const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+        return {
+          x: Math.max(120, Math.min(window.innerWidth - 120, x)),
+          y: Math.max(120, Math.min(window.innerHeight - 120, y))
+        };
+      }
+
+      let transitioning = false;
+
+      ambulance.addEventListener('click', function () {
+        if (transitioning || gameFinished) return;
+        cleanupMinigame(false, false);
+        transitioning = true;
+
+        document.querySelector('#final-message').innerText = 'Paciente no estable...';
+        finishSound.play().catch(() => {});
+        fade.classList.add('active');
+
+        setTimeout(function () {
+          window.location.href = 'index.html';
+        }, 5000);
+      });
+
+      AFRAME.registerComponent('stomach-wound', {
+        init: function () {
+          this.woundGroup = new THREE.Group();
+          this.disposables = [];
+
+          const surfaceZ = (x, y) => -2.5 * x * x - 0.015 * y;
+
+          // 1. Textura procedural detallada del corte abdominal y sangre alrededor
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 320;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          // Hematoma / enrojecimiento suave alrededor del corte
+          const bruise = ctx.createRadialGradient(256, 160, 12, 256, 160, 175);
+          bruise.addColorStop(0, 'rgba(110, 12, 18, 0.58)');
+          bruise.addColorStop(0.45, 'rgba(135, 22, 24, 0.28)');
+          bruise.addColorStop(1, 'rgba(120, 15, 18, 0)');
+          ctx.fillStyle = bruise;
+          ctx.beginPath();
+          ctx.ellipse(256, 160, 185, 105, -0.22, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Pequeños escurrimientos de sangre hacia los costados del abdomen
+          const streaks = [
+            { x: 185, y: 175, dx: -18, dy: 58, w: 9, a: 0.65 },
+            { x: 245, y: 168, dx: -8, dy: 72, w: 12, a: 0.72 },
+            { x: 305, y: 148, dx: 14, dy: 64, w: 8, a: 0.62 },
+            { x: 342, y: 138, dx: 22, dy: 44, w: 6, a: 0.5 }
+          ];
+          streaks.forEach((s) => {
+            const g = ctx.createLinearGradient(s.x, s.y, s.x + s.dx, s.y + s.dy);
+            g.addColorStop(0, `rgba(140, 10, 15, ${s.a})`);
+            g.addColorStop(1, 'rgba(95, 6, 10, 0)');
+            ctx.strokeStyle = g;
+            ctx.lineWidth = s.w;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(s.x, s.y);
+            ctx.quadraticCurveTo(s.x + s.dx * 0.4, s.y + s.dy * 0.55, s.x + s.dx, s.y + s.dy);
+            ctx.stroke();
+          });
+
+          // Forma orgánica del corte diagonal (desde izquierda-abajo hacia derecha-arriba)
+          const traceCutPath = (offsetX, offsetY, halfWidthScale) => {
+            const ptsTop = [
+              [86, 192], [135, 173], [195, 154], [256, 144], [318, 134], [375, 124], [426, 122]
+            ];
+            const ptsBot = [
+              [426, 124], [378, 141], [322, 158], [256, 174], [195, 184], [136, 192], [86, 192]
+            ];
+            const cy = 158;
+            ctx.beginPath();
+            ptsTop.forEach(([x, y], i) => {
+              const px = x + offsetX;
+              const py = cy + (y - cy) * halfWidthScale + offsetY;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ptsBot.forEach(([x, y]) => {
+              const px = x + offsetX;
+              const py = cy + (y - cy) * halfWidthScale + offsetY;
+              ctx.lineTo(px, py);
+            });
+            ctx.closePath();
+          };
+
+          // Borde exterior inflamado / tejido abierto
+          traceCutPath(0, 0, 1.35);
+          ctx.fillStyle = 'rgba(165, 36, 36, 0.85)';
+          ctx.fill();
+
+          // Sangre fresca alrededor de los labios de la herida
+          traceCutPath(0, 0, 1.05);
+          ctx.fillStyle = 'rgba(155, 12, 16, 0.96)';
+          ctx.fill();
+
+          // Interior profundo oscuro del corte
+          traceCutPath(0, 1, 0.68);
+          ctx.fillStyle = '#3d0205';
+          ctx.fill();
+
+          // Grieta central más profunda
+          ctx.strokeStyle = '#1b0001';
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(96, 190);
+          ctx.bezierCurveTo(190, 168, 315, 144, 418, 124);
+          ctx.stroke();
+
+          // Brillo húmedo de sangre en el borde inferior
+          ctx.strokeStyle = 'rgba(220, 38, 38, 0.75)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(125, 189);
+          ctx.quadraticCurveTo(255, 171, 390, 134);
+          ctx.stroke();
+
+          const texture = new THREE.CanvasTexture(canvas);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          this.disposables.push(texture);
+
+          // 2. Malla curva pegada exactamente a la curvatura del abdomen
+          const patchGeo = new THREE.PlaneGeometry(0.145, 0.09, 24, 14);
+          const posAttr = patchGeo.attributes.position;
+          for (let i = 0; i < posAttr.count; i++) {
+            const vx = posAttr.getX(i);
+            const vy = posAttr.getY(i);
+            posAttr.setZ(i, surfaceZ(vx, vy));
+          }
+          patchGeo.computeVertexNormals();
+          this.disposables.push(patchGeo);
+
+          const patchMat = new THREE.MeshStandardMaterial({
+            map: texture,
+            transparent: true,
+            roughness: 0.25,
+            metalness: 0.05,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -2,
+            side: THREE.DoubleSide
+          });
+          this.disposables.push(patchMat);
+
+          const patchMesh = new THREE.Mesh(patchGeo, patchMat);
+          this.woundGroup.add(patchMesh);
+
+          // 3. Relieve 3D sutil en los bordes del corte para visibilidad en ángulos rasantes
+          const cutPoints = [];
+          const segments = 14;
+          for (let i = 0; i <= segments; i++) {
+            const t = i / segments;
+            const cx = -0.045 + t * 0.09;
+            const cy = -0.009 + t * 0.019 + Math.sin(t * Math.PI) * 0.0012;
+            const cz = surfaceZ(cx, cy) + 0.0012;
+            cutPoints.push(new THREE.Vector3(cx, cy, cz));
+          }
+          const cutCurve = new THREE.CatmullRomCurve3(cutPoints);
+          const ridgeGeo = new THREE.TubeGeometry(cutCurve, 20, 0.0016, 6, false);
+          const ridgeMat = new THREE.MeshStandardMaterial({
+            color: 0x5c0508,
+            roughness: 0.2,
+            metalness: 0.08
+          });
+          this.disposables.push(ridgeGeo, ridgeMat);
+
+          const ridgeMesh = new THREE.Mesh(ridgeGeo, ridgeMat);
+          this.woundGroup.add(ridgeMesh);
+
+          this.el.setObject3D('mesh', this.woundGroup);
+        },
+
+        remove: function () {
+          this.el.removeObject3D('mesh');
+          if (this.disposables) {
+            this.disposables.forEach((item) => item.dispose());
+            this.disposables = [];
+          }
+        }
+      });
+
+      AFRAME.registerComponent('camera-boundary', {
+        tick: function () {
+          const pos = this.el.object3D.position;
+          const maxX = 3;
+          const maxZ = 4;
+          pos.x = Math.max(-maxX, Math.min(maxX, pos.x));
+          pos.z = Math.max(-maxZ, Math.min(maxZ, pos.z));
+        }
+      });
+
+      AFRAME.registerComponent('car-smoke', {
+  schema: {
+    count: { type: 'int', default: 35 },
+    color: { type: 'color', default: '#7a828e' },
+    opacity: { type: 'number', default: 0.45 },
+    speed: { type: 'number', default: 0.85 },
+    spread: { type: 'number', default: 0.35 },
+    minScale: { type: 'number', default: 0.4 },
+    maxScale: { type: 'number', default: 1.9 },
+    lifetime: { type: 'number', default: 3.5 },
+    windX: { type: 'number', default: 0.25 },
+    windZ: { type: 'number', default: -0.15 },
+    offset: { type: 'vec3', default: { x: 0, y: 0.2, z: 0 } }
+  },
+
+  init: function () {
+    this._origin = new THREE.Vector3();
+    this.smokeGroup = new THREE.Group();
+    this.el.sceneEl.object3D.add(this.smokeGroup);
+
+    this.texture = this.createSmokeTexture();
+    this.particles = [];
+
+    for (let i = 0; i < this.data.count; i++) {
+      const material = new THREE.SpriteMaterial({
+        map: this.texture,
+        color: this.data.color,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      });
+
+      const sprite = new THREE.Sprite(material);
+      this.smokeGroup.add(sprite);
+
+      const particle = {
+        sprite,
+        age: 0,
+        life: this.data.lifetime,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        rotSpeed: 0
+      };
+
+      // Stagger initial ages so the smoke plume is already visible on load
+      this.resetParticle(particle, i / this.data.count);
+      this.particles.push(particle);
+    }
+  },
+
+  createSmokeTexture: function () {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+    grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.5)');
+    grad.addColorStop(0.7, 'rgba(255, 255, 255, 0.15)');
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+
+    return new THREE.CanvasTexture(canvas);
+  },
+
+  resetParticle: function (p, initialProgress) {
+    const data = this.data;
+    this.el.object3D.updateMatrixWorld();
+    this.el.object3D.getWorldPosition(this._origin);
+
+    p.life = data.lifetime * (0.8 + Math.random() * 0.4);
+    p.age = initialProgress ? initialProgress * p.life : 0;
+
+    p.vx = data.windX + (Math.random() - 0.5) * 0.25;
+    p.vy = data.speed * (0.8 + Math.random() * 0.4);
+    p.vz = data.windZ + (Math.random() - 0.5) * 0.25;
+    p.rotSpeed = (Math.random() - 0.5) * 0.6;
+
+    p.sprite.position.set(
+      this._origin.x + data.offset.x + (Math.random() - 0.5) * data.spread,
+      this._origin.y + data.offset.y + (Math.random() - 0.5) * 0.1,
+      this._origin.z + data.offset.z + (Math.random() - 0.5) * data.spread
+    );
+    p.sprite.material.rotation = Math.random() * Math.PI * 2;
+
+    if (p.age > 0) {
+      p.sprite.position.x += p.vx * p.age;
+      p.sprite.position.y += p.vy * p.age;
+      p.sprite.position.z += p.vz * p.age;
+    }
+
+    this.updateParticleVisuals(p);
+  },
+
+  updateParticleVisuals: function (p) {
+    const data = this.data;
+    const t = Math.min(1, p.age / p.life);
+
+    const scale = data.minScale + (data.maxScale - data.minScale) * t;
+    p.sprite.scale.set(scale, scale, 1);
+
+    const alpha = t < 0.15
+      ? t / 0.15
+      : Math.max(0, 1 - (t - 0.15) / 0.85);
+    p.sprite.material.opacity = data.opacity * alpha;
+  },
+
+  tick: function (time, timeDelta) {
+    const dt = Math.min(timeDelta || 16, 100) / 1000;
+
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      p.age += dt;
+
+      if (p.age >= p.life) {
+        this.resetParticle(p, 0);
+        continue;
+      }
+
+      p.sprite.position.x += p.vx * dt;
+      p.sprite.position.y += p.vy * dt;
+      p.sprite.position.z += p.vz * dt;
+      p.sprite.material.rotation += p.rotSpeed * dt;
+
+      this.updateParticleVisuals(p);
+    }
+  },
+
+  remove: function () {
+    if (this.smokeGroup && this.smokeGroup.parent) {
+      this.smokeGroup.parent.remove(this.smokeGroup);
+    }
+    this.particles.forEach((p) => p.sprite.material.dispose());
+    if (this.texture) this.texture.dispose();
+  }
+});
+
+
+
+      const spray = document.querySelector('a-entity#spray');
+      const sprayText = document.querySelector('#spray-text');
+      spray.addEventListener('mouseenter', () => sprayText.setAttribute('visible', true));
+      spray.addEventListener('mouseleave', () => sprayText.setAttribute('visible', false));
+
+      const tweezer = document.querySelector('a-entity#tweezer');
+      const tweezerText = document.querySelector('#tweezer-text');
+      tweezer.addEventListener('mouseenter', () => tweezerText.setAttribute('visible', true));
+      tweezer.addEventListener('mouseleave', () => tweezerText.setAttribute('visible', false));
+
+      const towel = document.querySelector('a-entity#towel');
+      const toweltext = document.querySelector('#towel-text');
+      towel.addEventListener('mouseenter', () => toweltext.setAttribute('visible', true));
+      towel.addEventListener('mouseleave', () => toweltext.setAttribute('visible', false));
+
+      const bandager = document.querySelector('#bandage-r');
+      const bandagerText = document.querySelector('#bandager-text');
+      bandager.addEventListener('mouseenter', () => bandagerText.setAttribute('visible', true));
+      bandager.addEventListener('mouseleave', () => bandagerText.setAttribute('visible', false));
+
+      const hint1icon = document.querySelector('#hint1-icon');
+      const hint1text = document.querySelector('#hint-1');
+      hint1icon.addEventListener('click', () => {
+        hint1text.setAttribute('visible', true);
+        setTimeout(() => {
+          hint1text.setAttribute('visible', false);
+        }, 3000);
+      });
+
+      const correctMessage = document.querySelector('#correct-message');
+      const failMessage = document.querySelector('#fail-message');
+
+      let step = 0;
+      let gameFinished = false;
+
+      // Estado de minijuegos
+      let activeMinigame = null; // null | 'pressure' | 'tweezer' | 'spray' | 'bandage'
+      let tweezerPhase = null;    // null | 'aim' | 'inject'
+      let bandagePhase = null;   // null | 'aim' | 'wrap'
+
+      // Variables minijuego de spray
+      const SPRAY_CLICKS_REQUIRED = 3;
+      const WOUND_CENTER = new THREE.Vector3(1.2855, 0.2954, -0.3109);
+      let sprayClicks = 0;
+      let sprayMistTimeout = null;
+
+      // Variables minijuego de presión (toalla)
+      let pressureProgress = 0;
+      let isPressingTowel = false;
+      let pressureRafId = null;
+      let lastPressureFrame = 0;
+
+      // Variables minijuego de pinzas
+      let tweezerTargetPoint = null;
+      let tweezerProgress = 0;
+      let isPressingTweezer = false;
+      let tweezerRafId = null;
+      let lastTweezerFrame = 0;
+
+      // Variables minijuego de vendaje
+      const WRAP_TURNS_REQUIRED = 3;
+      const WRAP_CIRCUMFERENCE = 339.292;
+      let isDraggingWrap = false;
+      let wrapCenter = { x: 0, y: 0 };
+      let lastWrapAngle = null;
+      let totalWrapRadians = 0;
+
+      function showCorrectMessage() {
+        correctMessage.setAttribute('visible', true);
+        setTimeout(() => correctMessage.setAttribute('visible', false), 2000);
+      }
+
+     function showFailMessage(message) {
+  failMessage.setAttribute('value', message);
+  failMessage.setAttribute('visible', true);
+
+  setTimeout(() => {
+    failMessage.setAttribute('visible', false);
+  }, 3500);
+}
+
+      function cleanupMinigame(keepBandage, keepTowel) {
+        activeMinigame = null;
+        tweezerPhase = null;
+        bandagePhase = null;
+        isPressingTowel = false;
+        isPressingTweezer = false;
+        isDraggingWrap = false;
+        lastWrapAngle = null;
+
+        if (sprayMistTimeout) {
+          clearTimeout(sprayMistTimeout);
+          sprayMistTimeout = null;
+        }
+        if (pressureRafId) {
+          cancelAnimationFrame(pressureRafId);
+          pressureRafId = null;
+        }
+        if (tweezerRafId) {
+          cancelAnimationFrame(tweezerRafId);
+          tweezerRafId = null;
+        }
+
+        setPatientInteractive(false);
+        setCameraLookEnabled(true);
+
+        minigameHud.classList.add('hidden');
+        pressureGaugeBox.classList.add('hidden');
+        sprayGaugeBox.classList.add('hidden');
+        tweezerGaugeBox.classList.add('hidden');
+        wrapOverlay.classList.add('hidden');
+        patientMarkerEl.setAttribute('visible', false);
+        activeSprayEl.setAttribute('visible', false);
+        sprayMistEl.setAttribute('visible', false);
+        activeTweezerEl.setAttribute('visible', false);
+
+        if (!keepTowel) {
+          activeTowelEl.setAttribute('visible', false);
+        } else {
+          activeTowelEl.setAttribute('position', '1.235 0.293 -0.245');
+          activeTowelEl.setAttribute('scale', '0.2 0.14 0.2');
+        }
+
+        if (!keepBandage) {
+          bandageWrapGroup.setAttribute('visible', false);
+          wrapCoils.forEach((coil) => coil.setAttribute('visible', false));
+        }
+      }
+
+      function failGame(message) {
+  cleanupMinigame(false, false);
+  shardEl.setAttribute('visible', true);
+  showFailMessage(message);
+  playSound(errorSound);
+  step = 0;
+  gameFinished = false;
+}
+
+      minigameCancelBtn.addEventListener('click', () => {
+        cleanupMinigame(step >= 4, step >= 1);
+      });
+
+      // --- MINIJUEGO 0: APLICAR PRESIÓN CON TOALLA ---
+      function updatePressureVisuals() {
+        const clamped = Math.max(0, Math.min(100, pressureProgress));
+        pressureFill.style.width = `${clamped}%`;
+        pressureLabel.textContent = `Presión aplicada: ${Math.round(clamped)}%`;
+
+        const pressRatio = isPressingTowel ? clamped / 100 : 0;
+        const yPos = 0.302 - 0.012 * pressRatio;
+        const yScale = 0.16 - 0.05 * pressRatio;
+        activeTowelEl.setAttribute('position', `1.235 ${yPos.toFixed(4)} -0.245`);
+        activeTowelEl.setAttribute('scale', `0.2 ${yScale.toFixed(4)} 0.2`);
+      }
+
+      function startPressureMinigame() {
+        activeMinigame = 'pressure';
+        pressureProgress = 0;
+        isPressingTowel = false;
+        lastPressureFrame = 0;
+        pressureFeedback.textContent = '';
+
+        setCameraLookEnabled(false);
+
+        activeTowelEl.setAttribute('position', '1.235 0.302 -0.245');
+        activeTowelEl.setAttribute('scale', '0.2 0.16 0.2');
+        activeTowelEl.setAttribute('visible', true);
+        updatePressureVisuals();
+
+        minigameTitle.textContent = 'Aplicar presión';
+        minigameSubtitle.textContent = 'Mantén presionado para hacer presión firme sobre la herida hasta controlar el sangrado.';
+        minigameHud.classList.remove('hidden');
+        sprayGaugeBox.classList.add('hidden');
+        tweezerGaugeBox.classList.add('hidden');
+        pressureGaugeBox.classList.remove('hidden');
+      }
+
+      function stepPressureLoop(timestamp) {
+        if (activeMinigame !== 'pressure') {
+          pressureRafId = null;
+          return;
+        }
+        if (!lastPressureFrame) lastPressureFrame = timestamp;
+        const dt = (timestamp - lastPressureFrame) / 1000;
+        lastPressureFrame = timestamp;
+
+        if (isPressingTowel) {
+          pressureProgress = Math.min(100, pressureProgress + dt * 42);
+        } else {
+          pressureProgress = Math.max(0, pressureProgress - dt * 28);
+        }
+        updatePressureVisuals();
+
+        if (pressureProgress >= 100) {
+          completePressureMinigame();
+          return;
+        }
+        if (!isPressingTowel && pressureProgress <= 0) {
+          pressureRafId = null;
+          lastPressureFrame = 0;
+          return;
+        }
+        pressureRafId = requestAnimationFrame(stepPressureLoop);
+      }
+
+      function startTowelPress() {
+        if (activeMinigame !== 'pressure' || isPressingTowel) return;
+        isPressingTowel = true;
+        pressureFeedback.textContent = '';
+        lastPressureFrame = 0;
+        if (!pressureRafId) {
+          pressureRafId = requestAnimationFrame(stepPressureLoop);
+        }
+      }
+
+      function stopTowelPress() {
+        if (!isPressingTowel) return;
+        isPressingTowel = false;
+        if (activeMinigame === 'pressure' && pressureProgress < 100) {
+          pressureFeedback.textContent = 'No sueltes todavía, mantén la presión hasta el 100%.';
+          updatePressureVisuals();
+        }
+      }
+
+      function completePressureMinigame() {
+        isPressingTowel = false;
+        if (sprayMistTimeout) {
+          clearTimeout(sprayMistTimeout);
+          sprayMistTimeout = null;
+        }
+        if (pressureRafId) {
+          cancelAnimationFrame(pressureRafId);
+          pressureRafId = null;
+        }
+        step = 1;
+        showCorrectMessage();
+        playSound(correcto1Sound);
+        cleanupMinigame(false, true);
+        console.log('Correcto: Presión aplicada con toalla junto al cristal');
+      }
+
+      pressureHoldBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        startTowelPress();
+      });
+      window.addEventListener('pointerup', () => {
+        if (isPressingTowel) stopTowelPress();
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && activeMinigame === 'pressure') {
+          e.preventDefault();
+          if (!e.repeat) startTowelPress();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && isPressingTowel) {
+          e.preventDefault();
+          stopTowelPress();
+        }
+      });
+
+      // --- MINIJUEGO 1: PINZAS ---
+      function startTweezerMinigame() {
+        activeMinigame = 'tweezer';
+        tweezerPhase = 'aim';
+        tweezerProgress = 0;
+        tweezerFill.style.width = '0%';
+        tweezerFeedback.textContent = '';
+
+        minigameTitle.textContent = 'Pinzas';
+        minigameSubtitle.textContent = 'Haz clic en el paciente para usar las pinzas.';
+        minigameHud.classList.remove('hidden');
+        pressureGaugeBox.classList.add('hidden');
+        sprayGaugeBox.classList.add('hidden');
+        tweezerGaugeBox.classList.add('hidden');
+
+        // Mostrar marcador sobre la herida abdominal mientras apunta
+        patientMarkerEl.setAttribute('position', '1.2855 0.32 -0.3109');
+        patientMarkerEl.setAttribute('color', '#38BDF8');
+        patientMarkerEl.setAttribute('visible', true);
+
+        setPatientInteractive(true);
+      }
+
+      function beginTweezerInsertion(worldPoint) {
+        tweezerPhase = 'inject';
+        tweezerTargetPoint = worldPoint.clone();
+        tweezerProgress = 0;
+        tweezerFill.style.width = '0%';
+        tweezerFeedback.textContent = '';
+
+        setPatientInteractive(false);
+        setCameraLookEnabled(false);
+
+        patientMarkerEl.setAttribute('position', `${worldPoint.x} ${worldPoint.y + 0.03} ${worldPoint.z}`);
+        activeTweezerEl.setAttribute('position', `${worldPoint.x} ${worldPoint.y + 0.35} ${worldPoint.z}`);
+        activeTweezerEl.setAttribute('visible', true);
+
+        minigameSubtitle.textContent = 'Mantén presionado para tomar el cristal hasta la zona verde y suelta.';
+        tweezerGaugeBox.classList.remove('hidden');
+      }
+
+      function updateTweezerPosition() {
+        if (!tweezerTargetPoint) return;
+        const startY = tweezerTargetPoint.y + 0.35;
+        const endY = tweezerTargetPoint.y + 0.04;
+        const currentY = startY + (endY - startY) * (tweezerProgress / 100);
+        activeTweezerEl.setAttribute('position', `${tweezerTargetPoint.x} ${currentY} ${tweezerTargetPoint.z}`);
+      }
+
+      function stepTweezerLoop(timestamp) {
+        if (!isPressingTweezer || activeMinigame !== 'tweezer' || tweezerPhase !== 'inject') {
+          tweezerRafId = null;
+          return;
+        }
+        if (!lastTweezerFrame) lastTweezerFrame = timestamp;
+        const dt = (timestamp - lastTweezerFrame) / 1000;
+        lastTweezerFrame = timestamp;
+
+        tweezerProgress = Math.min(100, tweezerProgress + dt * 55);
+        tweezerFill.style.width = `${tweezerProgress}%`;
+        updateTweezerPosition();
+
+        if (tweezerProgress >= 100) {
+          finishTweezerPress();
+          return;
+        }
+        tweezerRafId = requestAnimationFrame(stepTweezerLoop);
+      }
+
+      function startTweezerPress() {
+        if (activeMinigame !== 'tweezer' || tweezerPhase !== 'inject' || isPressingTweezer) return;
+        isPressingTweezer = true;
+        tweezerFeedback.textContent = '';
+        lastTweezerFrame = 0;
+        tweezerRafId = requestAnimationFrame(stepTweezerLoop);
+      }
+
+      function finishTweezerPress() {
+        if (!isPressingTweezer) return;
+        isPressingTweezer = false;
+        if (tweezerRafId) {
+          cancelAnimationFrame(tweezerRafId);
+          tweezerRafId = null;
+        }
+
+        if (tweezerProgress >= 65 && tweezerProgress <= 85) {
+          // Éxito al sujetar con las pinzas
+          step = 2;
+          shardEl.setAttribute('visible', false);
+          showCorrectMessage();
+          playSound(correcto1Sound);
+          cleanupMinigame(false, true);
+          console.log('Correcto: ¡Sacaste el trozo! en female1');
+        } else {
+          // Reintentar la inserción
+          playSound(errorSound);
+          tweezerFeedback.textContent = tweezerProgress < 65
+            ? 'Poco agarre, necesitas sujetar el bien el trozo.'
+            : 'Si haces mucha presion, puedes herir a la paciente.';
+          tweezerProgress = 0;
+          tweezerFill.style.width = '0%';
+          updateTweezerPosition();
+        }
+      }
+
+      tweezerHoldBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        startTweezerPress();
+      });
+      window.addEventListener('pointerup', () => {
+        if (isPressingTweezer) finishTweezerPress();
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && activeMinigame === 'tweezer' && tweezerPhase === 'inject') {
+          e.preventDefault();
+          if (!e.repeat) startTweezerPress();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && isPressingTweezer) {
+          e.preventDefault();
+          finishTweezerPress();
+        }
+      });
+
+      // --- MINIJUEGO 2: VENDAJE EN LA PIERNA ---
+      function startBandageMinigame() {
+        activeMinigame = 'bandage';
+        bandagePhase = 'aim';
+        totalWrapRadians = 0;
+        lastWrapAngle = null;
+
+        minigameTitle.textContent = 'Vendaje de torso';
+        minigameSubtitle.textContent = 'Haz clic sobre la herida del paciente para comenzar a vendar.';
+        minigameHud.classList.remove('hidden');
+        pressureGaugeBox.classList.add('hidden');
+        sprayGaugeBox.classList.add('hidden');
+        tweezerGaugeBox.classList.add('hidden');
+
+        patientMarkerEl.setAttribute('position', '1.2855 0.32 -0.3109');
+        patientMarkerEl.setAttribute('color', '#4ADE80');
+        patientMarkerEl.setAttribute('visible', true);
+
+        setPatientInteractive(true);
+      }
+
+      function beginBandageWrap(legWorldPoint) {
+        bandagePhase = 'wrap';
+        totalWrapRadians = 0;
+        lastWrapAngle = null;
+
+        setPatientInteractive(false);
+        setCameraLookEnabled(false);
+
+        patientMarkerEl.setAttribute('visible', false);
+        bandageWrapGroup.setAttribute('position', '1.2759 0.2003 -0.3164');
+        bandageWrapGroup.setAttribute('visible', true);
+        wrapCoils.forEach((coil) => coil.setAttribute('visible', false));
+
+        wrapCenter = getScreenPosition(new THREE.Vector3(1.2855, 0.2954, -0.3109));
+        wrapRingUi.style.left = `${wrapCenter.x}px`;
+        wrapRingUi.style.top = `${wrapCenter.y}px`;
+        wrapProgressCircle.style.strokeDashoffset = WRAP_CIRCUMFERENCE;
+        wrapCountText.textContent = `0 / ${WRAP_TURNS_REQUIRED}`;
+
+        minigameSubtitle.textContent = 'Mantén presionado y arrastra en círculos alrededor del torso (3 vueltas).';
+        wrapOverlay.classList.remove('hidden');
+      }
+
+      function updateBandageVisuals(progress) {
+        const clamped = Math.max(0, Math.min(1, progress));
+        wrapProgressCircle.style.strokeDashoffset = WRAP_CIRCUMFERENCE * (1 - clamped);
+
+        const turnsDone = Math.min(WRAP_TURNS_REQUIRED, Math.floor(clamped * WRAP_TURNS_REQUIRED));
+        wrapCountText.textContent = `${turnsDone} / ${WRAP_TURNS_REQUIRED}`;
+
+        const visibleCount = Math.ceil(clamped * wrapCoils.length);
+        wrapCoils.forEach((coil, idx) => {
+          coil.setAttribute('visible', idx < visibleCount);
+        });
+      }
+
+      wrapOverlay.addEventListener('pointerdown', (e) => {
+        if (activeMinigame !== 'bandage' || bandagePhase !== 'wrap') return;
+        isDraggingWrap = true;
+        wrapOverlay.setPointerCapture(e.pointerId);
+        lastWrapAngle = Math.atan2(e.clientY - wrapCenter.y, e.clientX - wrapCenter.x);
+      });
+
+      wrapOverlay.addEventListener('pointermove', (e) => {
+        if (!isDraggingWrap || activeMinigame !== 'bandage' || bandagePhase !== 'wrap') return;
+
+        const dx = e.clientX - wrapCenter.x;
+        const dy = e.clientY - wrapCenter.y;
+        if (Math.hypot(dx, dy) < 12) return;
+
+        const currentAngle = Math.atan2(dy, dx);
+        if (lastWrapAngle !== null) {
+          let delta = currentAngle - lastWrapAngle;
+          if (delta > Math.PI) delta -= 2 * Math.PI;
+          if (delta < -Math.PI) delta += 2 * Math.PI;
+          totalWrapRadians += Math.abs(delta);
+        }
+        lastWrapAngle = currentAngle;
+
+        const targetRadians = WRAP_TURNS_REQUIRED * 2 * Math.PI;
+        const progress = totalWrapRadians / targetRadians;
+        updateBandageVisuals(progress);
+
+        if (progress >= 1) {
+          isDraggingWrap = false;
+          completeBandageMinigame();
+        }
+      });
+
+      function stopWrapDrag() {
+        isDraggingWrap = false;
+        lastWrapAngle = null;
+      }
+
+      wrapOverlay.addEventListener('pointerup', stopWrapDrag);
+      wrapOverlay.addEventListener('pointercancel', stopWrapDrag);
+
+      function completeBandageMinigame() {
+        updateBandageVisuals(1);
+        cleanupMinigame(true, true); // Mantener el vendaje 3D puesto en la pierna y la toalla
+
+        step = 4;
+        gameFinished = true;
+        showCorrectMessage();
+        console.log('Correcto: Vendaje completado');
+
+        let finishedTriggered = false;
+        const triggerVictory = () => {
+          if (finishedTriggered) return;
+          finishedTriggered = true;
+          victoryTransition();
+        };
+
+        correcto2Sound.onended = triggerVictory;
+        correcto2Sound.onerror = triggerVictory;
+        playSound(correcto2Sound);
+
+        // Respaldo por si el navegador bloquea el audio
+        setTimeout(triggerVictory, 3500);
+      }
+
+      // --- MINIJUEGO 2B: DESINFECTAR CON SPRAY (3 CLICS EN LA HERIDA) ---
+      function startSprayMinigame() {
+        activeMinigame = 'spray';
+        sprayClicks = 0;
+        sprayLabel.textContent = `Aplicaciones de spray: 0 / ${SPRAY_CLICKS_REQUIRED}`;
+        sprayFill.style.width = '0%';
+        sprayFeedback.textContent = '';
+
+        minigameTitle.textContent = 'Spray desinfectante';
+        minigameSubtitle.textContent = 'Haz clic 3 veces sobre la zona de la herida para desinfectarla.';
+        minigameHud.classList.remove('hidden');
+        pressureGaugeBox.classList.add('hidden');
+        tweezerGaugeBox.classList.add('hidden');
+        sprayGaugeBox.classList.remove('hidden');
+
+        activeSprayEl.setAttribute('position', '1.18 0.44 -0.22');
+        activeSprayEl.setAttribute('visible', true);
+        sprayMistEl.setAttribute('visible', false);
+
+        patientMarkerEl.setAttribute('position', '1.2855 0.32 -0.3109');
+        patientMarkerEl.setAttribute('color', '#38BDF8');
+        patientMarkerEl.setAttribute('visible', true);
+
+        setPatientInteractive(true);
+      }
+
+      function triggerSprayMist(hitPoint) {
+        if (sprayMistTimeout) clearTimeout(sprayMistTimeout);
+        activeSprayEl.setAttribute('position', '1.18 0.41 -0.22');
+        sprayMistEl.setAttribute('position', `${hitPoint.x} ${hitPoint.y + 0.025} ${hitPoint.z}`);
+        sprayMistEl.setAttribute('scale', '0.5 0.4 0.5');
+        sprayMistEl.setAttribute('visible', true);
+        sprayMistEl.removeAttribute('animation__puff');
+        sprayMistEl.setAttribute('animation__puff', 'property: scale; from: 0.4 0.3 0.4; to: 1.5 0.9 1.5; dur: 280; easing: easeOutQuad');
+
+        sprayMistTimeout = setTimeout(() => {
+          activeSprayEl.setAttribute('position', '1.18 0.44 -0.22');
+          sprayMistEl.setAttribute('visible', false);
+          sprayMistTimeout = null;
+        }, 300);
+      }
+
+      function handleSprayWoundClick(hitPoint) {
+        const distToWound = Math.hypot(hitPoint.x - WOUND_CENTER.x, hitPoint.z - WOUND_CENTER.z);
+        if (distToWound > 0.22) {
+          playSound(errorSound);
+          sprayFeedback.textContent = 'Apunta y haz clic directamente sobre la zona de la herida.';
+          return;
+        }
+
+        sprayClicks += 1;
+        sprayFeedback.textContent = '';
+        sprayLabel.textContent = `Aplicaciones de spray: ${sprayClicks} / ${SPRAY_CLICKS_REQUIRED}`;
+        sprayFill.style.width = `${(sprayClicks / SPRAY_CLICKS_REQUIRED) * 100}%`;
+        playSound(interactSound);
+        triggerSprayMist(hitPoint);
+
+        if (sprayClicks >= SPRAY_CLICKS_REQUIRED) {
+          step = 3;
+          showCorrectMessage();
+          playSound(correcto1Sound);
+          cleanupMinigame(false, true);
+          console.log('Correcto: Spray aplicado 3 veces sobre la herida');
+        }
+      }
+
+      // Clic sobre el paciente female1 durante el apuntado de cualquiera de los minijuegos
+      patientEl.addEventListener('click', function (evt) {
+        if (!activeMinigame) return;
+
+        const hitPoint = new THREE.Vector3();
+        if (evt.detail && evt.detail.intersection && evt.detail.intersection.point) {
+          hitPoint.copy(evt.detail.intersection.point);
+        } else {
+          patientEl.object3D.getWorldPosition(hitPoint);
+          hitPoint.y += 0.2;
+        }
+
+        if (activeMinigame === 'tweezer' && tweezerPhase === 'aim') {
+          beginTweezerInsertion(hitPoint);
+        } else if (activeMinigame === 'spray') {
+          handleSprayWoundClick(hitPoint);
+        } else if (activeMinigame === 'bandage' && bandagePhase === 'aim') {
+          beginBandageWrap(hitPoint);
+        }
+      });
+
+      // TOALLA (Paso 1: step === 0 -> 1)
+      towel.addEventListener('click', function () {
+  if (gameFinished || transitioning || activeMinigame) return;
+
+  if (step === 0) {
+    startPressureMinigame();
+    console.log('Minijuego iniciado: Aplicar presión con toalla');
+  } else {
+    failGame('Ya hiciste presion en la herida.');
+    console.log('Incorrecto: toalla');
+  }
+});
+
+      // PINZAS (Paso 2: step === 1 -> 2)
+      tweezer.addEventListener('click', function () {
+  if (gameFinished || transitioning || activeMinigame) return;
+
+  if (step === 1) {
+    startTweezerMinigame();
+    console.log('Minijuego iniciado: Pinzas');
+  } else if (step === 0) {
+    failGame('Se necesita hacer presion en la herida primero.');
+    console.log('Incorrecto: Pinzas');
+  } else {
+    failGame('Ya sacaste el trozo de cristal.');
+    console.log('Incorrecto: Pinzas');
+  }
+});
+
+      // SPRAY (Paso 3: step === 2 -> 3)
+      spray.addEventListener('click', function () {
+  if (gameFinished || transitioning || activeMinigame) return;
+
+  if (step === 2) {
+    startSprayMinigame();
+    console.log('Minijuego iniciado: Spray');
+  } else if (step === 0) {
+    failGame('Se necesita hacer presion en la herida primero.');
+    console.log('Incorrecto: Spray');
+  } else if (step === 1) {
+    failGame('¡Necesitas sacar el trozo de cristal primero!');
+    console.log('Incorrecto: Spray');
+  } else {
+    failGame('Ya aplicaste el spray en la herida.');
+    console.log('Incorrecto: Spray');
+  }
+});
+
+      // VENDAJE (BANDAGE_R) (Paso 4: step === 3 -> 4)
+      bandager.addEventListener('click', function () {
+  if (gameFinished || transitioning || activeMinigame) return;
+
+  if (step === 3) {
+    startBandageMinigame();
+    console.log('Minijuego iniciado: Bandage_r');
+  } else if (step === 0) {
+    failGame('Se necesita hacer presion en la herida primero.');
+    console.log('Incorrecto: Bandage_r');
+  } else if (step === 1) {
+    failGame('¡Necesitas sacar el trozo de cristal primero!');
+    console.log('Incorrecto: Bandage_r');
+  } else {
+    failGame('Antes de vendar al paciente, debes desinfectar la herida con el spray.');
+    console.log('Incorrecto: Bandage_r');
+  }
+});
+
+      function victoryTransition() {
+        if (transitioning) return;
+        transitioning = true;
+
+        document.querySelector('#final-message').innerText = '¡Paciente estable!';
+        finishSound.play().catch(() => {});
+        fade.classList.add('active');
+
+        setTimeout(function () {
+          window.location.href = 'index.html';
+        }, 5000);
+      }
+
+      // PANTALLA DE CARGA
+const loadingScreen = document.querySelector('#loading-screen');
+
+sceneEl.addEventListener('loaded', function () {
+  // Espera un pequeño momento para asegurar
+  // que la escena ya esté completamente visible
+  setTimeout(() => {
+    loadingScreen.classList.add('loaded');
+
+    // Elimina la pantalla después del fundido
+    setTimeout(() => {
+      loadingScreen.remove();
+    }, 1500);
+
+  }, 500);
+});
+    </script>
+  </body>
+</html>

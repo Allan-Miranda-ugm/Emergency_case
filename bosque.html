@@ -6,43 +6,387 @@
     <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
   </head>
   <body>
+    <div id="loading-screen">
+  <div id="loading-text">Llegando al paciente...</div>
+
+</div>
     <div id="fade">
       <h1 id="final-message">¡Paciente estable!</h1>
     </div>
+<!-- Pantalla de Resultados -->
+    <div id="results-screen" class="hidden">
+      <div id="results-card">
+        <h2>Resultados</h2>
+        <p class="results-subtitle">¡Procedimiento completado!</p>
+        <div class="results-stats">
+          <div class="stat-box">
+            <span class="stat-label">Tiempo empleado</span>
+            <span id="results-time" class="stat-value">00:00</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Errores cometidos</span>
+            <span id="results-mistakes" class="stat-value">0</span>
+          </div>
+        </div>
+        <p class="results-note">Saliendo al menú principal...</p>
+      </div>
+    </div>
+    <!-- HUD de Minijuegos -->
+    <div id="minigame-hud" class="hidden">
+      <div id="minigame-banner">
+        <div id="minigame-title">Minijuego</div>
+        <div id="minigame-subtitle">Instrucción</div>
+        <button id="minigame-cancel" type="button">Cancelar</button>
+      </div>
+
+      <!-- Barra de profundidad para la jeringa -->
+      <div id="needle-gauge-box" class="hidden">
+        <div class="gauge-label">Profundidad de inyección</div>
+        <div id="needle-track">
+          <div id="needle-target-zone"></div>
+          <div id="needle-fill"></div>
+        </div>
+        <div id="needle-feedback"></div>
+        <button id="needle-hold-btn" type="button">Mantener para inyectar (o Espacio)</button>
+      </div>
+    </div>
+        
+
+    <!-- Captura de arrastre circular sobre la pierna para el vendaje -->
+    <div id="wrap-overlay" class="hidden">
+      <div id="wrap-ring-ui">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="54" stroke="rgba(255,255,255,0.25)" stroke-width="10" fill="none" />
+          <circle id="wrap-progress-circle" cx="70" cy="70" r="54"
+                  stroke="#4ADE80" stroke-width="10" fill="none"
+                  stroke-linecap="round"
+                  stroke-dasharray="339.292"
+                  stroke-dashoffset="339.292"
+                  transform="rotate(-90 70 70)" />
+        </svg>
+        <div id="wrap-center-label">
+          <span id="wrap-count-text">0 / 3</span>
+          <small>vueltas</small>
+        </div>
+      </div>
+    </div>
+
     <style>
-    #fade {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: black;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 1.5s ease;
-    z-index: 9999;
+      #loading-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #000000;
+  z-index: 10000;
 
-    display: flex;
-    justify-content: center;
-    align-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  opacity: 1;
+  transition: opacity 1.5s ease;
 }
 
-#fade.active {
-    opacity: 1;
+#loading-text {
+  color: white;
+  font-family: Arial, sans-serif;
+  font-size: 24px;
 }
 
-#final-message {
-    color: white;
-    font-size: 60px;
-    font-family: Arial, sans-serif;
-    opacity: 0;
-    transition: opacity 1s ease;
+#loading-screen.loaded {
+  opacity: 0;
+  pointer-events: none;
 }
 
-#fade.active #final-message {
-    opacity: 1;
-}
-</style>
+
+      #fade {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: black;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 1.5s ease;
+        z-index: 9999;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      #fade.active {
+        opacity: 1;
+      }
+
+      #final-message {
+        color: white;
+        font-size: 60px;
+        font-family: Arial, sans-serif;
+        opacity: 0;
+        transition: opacity 1s ease;
+      }
+
+      #fade.active #final-message {
+        opacity: 1;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      #minigame-hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5000;
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+
+      #minigame-banner {
+        pointer-events: auto;
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+        padding: 12px 20px;
+        border-radius: 12px;
+        text-align: center;
+        max-width: 480px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      }
+
+      #minigame-title {
+        font-size: 18px;
+        font-weight: bold;
+        color: #7dd3fc;
+        margin-bottom: 4px;
+      }
+
+      #minigame-subtitle {
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+
+      #minigame-cancel {
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 6px;
+        padding: 5px 12px;
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      #minigame-cancel:hover {
+        background: rgba(239, 68, 68, 0.6);
+      }
+
+      #needle-gauge-box {
+        pointer-events: auto;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 14px;
+        padding: 16px 22px;
+        color: #ffffff;
+        text-align: center;
+        width: 320px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      }
+
+      .gauge-label {
+        font-size: 14px;
+        margin-bottom: 10px;
+        font-weight: bold;
+      }
+
+      #needle-track {
+        position: relative;
+        width: 100%;
+        height: 26px;
+        background: #1e293b;
+        border-radius: 13px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        margin-bottom: 10px;
+      }
+
+      /* Zona correcta: 65% a 85% */
+      #needle-target-zone {
+        position: absolute;
+        left: 65%;
+        width: 20%;
+        top: 0;
+        bottom: 0;
+        background: rgba(34, 197, 94, 0.55);
+        border-left: 2px solid #4ade80;
+        border-right: 2px solid #4ade80;
+        z-index: 1;
+      }
+
+      #needle-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 0%;
+        background: linear-gradient(90deg, #38bdf8, #facc15);
+        z-index: 2;
+        opacity: 0.85;
+      }
+
+      #needle-feedback {
+        min-height: 18px;
+        font-size: 13px;
+        color: #fca5a5;
+        margin-bottom: 8px;
+      }
+
+      #needle-hold-btn {
+        width: 100%;
+        padding: 10px 14px;
+        font-size: 14px;
+        font-weight: bold;
+        border: none;
+        border-radius: 8px;
+        background: #0ea5e9;
+        color: #ffffff;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      #needle-hold-btn:active {
+        background: #0284c7;
+      }
+
+      #wrap-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 4500;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+      }
+
+      #wrap-overlay:active {
+        cursor: grabbing;
+      }
+
+      #wrap-ring-ui {
+        position: fixed;
+        width: 140px;
+        height: 140px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle, rgba(15, 23, 42, 0.45) 40%, transparent 72%);
+        border-radius: 50%;
+      }
+
+      #wrap-center-label {
+        position: absolute;
+        text-align: center;
+        color: #ffffff;
+        font-family: Arial, sans-serif;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      }
+
+      #wrap-center-label span {
+        display: block;
+        font-size: 20px;
+        font-weight: bold;
+      }
+
+      #wrap-center-label small {
+        font-size: 12px;
+        color: #cbd5e1;
+      }
+
+ #results-screen {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.85);
+        z-index: 9000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: Arial, sans-serif;
+        opacity: 0;
+        transition: opacity 0.6s ease;
+      }
+
+      #results-screen.visible {
+        opacity: 1;
+      }
+
+      #results-card {
+        background: rgba(15, 23, 42, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 16px;
+        padding: 32px 40px;
+        text-align: center;
+        color: #ffffff;
+        width: 360px;
+        max-width: 90%;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      }
+
+      #results-card h2 {
+        margin: 0 0 6px;
+        font-size: 28px;
+        color: #7dd3fc;
+      }
+
+      .results-subtitle {
+        margin: 0 0 24px;
+        font-size: 15px;
+        color: #4ade80;
+      }
+
+      .results-stats {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+
+      .stat-box {
+        flex: 1;
+        background: rgba(30, 41, 59, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 14px 10px;
+      }
+
+      .stat-label {
+        display: block;
+        font-size: 12px;
+        color: #cbd5e1;
+        margin-bottom: 6px;
+      }
+
+      .stat-value {
+        display: block;
+        font-size: 26px;
+        font-weight: bold;
+        color: #ffffff;
+      }
+
+      .results-note {
+        margin: 0;
+        font-size: 13px;
+        color: #94a3b8;
+      }
+    </style>
+
     <a-scene cursor="rayOrigin: mouse" raycaster="objects: .interactivo">
       <a-assets>
         <a-asset-item id="m_aventurero" src="activos/m_aventurero.glb"></a-asset-item>
@@ -50,10 +394,8 @@
         <a-asset-item id="ambulancia" src="activos/ambulancia.glb"></a-asset-item>
         <a-asset-item id="bed" src="activos/bed.glb"></a-asset-item>
         <a-asset-item id="bandage_r" src="activos/bandage_r.glb"></a-asset-item>
-        <a-asset-item id="table_pildoras" src="activos/pildoras.glb"></a-asset-item>
         <a-asset-item id="jeringa" src="activos/jeringa.glb"></a-asset-item>
         <a-asset-item id="bandage" src="activos/bandage.glb"></a-asset-item>
-        <a-asset-item id="botiquin" src="activos/botiquin.glb"></a-asset-item>
         <a-asset-item id="IVfluid" src="activos/IVfluid.glb"></a-asset-item>
         <a-asset-item id="table_f" src="activos/table_f.glb"></a-asset-item>
         <a-asset-item id="icono_ambulancia" src="activos/icono_ambulancia.glb"></a-asset-item>
@@ -64,138 +406,105 @@
         <audio id="error" src="sonidos/error.mp3"></audio>
         <audio id="ambient_forest" src="sonidos/ambient_forest.mp3"></audio>
       </a-assets>
+
       <script>
-  const scene = document.querySelector('a-scene');
+        const scene = document.querySelector('a-scene');
+        const cantidadArboles = 30;
+        const ambulanciaX = -3;
+        const ambulanciaZ = 1;
+        const distanciaAmbulancia = 3;
 
-  const cantidadArboles = 30;
+        for (let i = 0; i < cantidadArboles; i++) {
+          const tree = document.createElement('a-entity');
+          tree.setAttribute('gltf-model', '#trees');
 
-  // Posición de la ambulancia
-  const ambulanciaX = -3;
-  const ambulanciaZ = 1;
+          let x, z;
+          do {
+            x = (Math.random() * 10) - 5;
+            z = (Math.random() * 10) - 5;
+          } while (
+            Math.sqrt(x * x + z * z) < 4 ||
+            Math.sqrt((x - ambulanciaX) ** 2 + (z - ambulanciaZ) ** 2) < distanciaAmbulancia
+          );
 
-  // Distancia mínima respecto a la ambulancia
-  const distanciaAmbulancia = 3;
-  const distanciaCentro = 5;
+          tree.setAttribute('position', `${x} 2.5 ${z}`);
+          tree.setAttribute('scale', '2 2 2');
+          tree.setAttribute('rotation', `0 ${Math.random() * 360} 0`);
+          scene.appendChild(tree);
+        }
+      </script>
 
-  for (let i = 0; i < cantidadArboles; i++) {
+      <!-- Paciente (m_aventurero) -->
+      <a-entity id="patient" gltf-model="#m_aventurero" position="0.8 0.3 0.5" rotation="-90 -30 0" scale="0.7 0.7 0.7"></a-entity>
 
-    const tree = document.createElement('a-entity');
+      <!-- Jeringa animada en 3D durante el minijuego -->
+      <a-entity id="active-needle" gltf-model="#jeringa" visible="false" scale="0.9 0.9 0.9" rotation="180 0 0"></a-entity>
 
-    tree.setAttribute('gltf-model', '#trees');
+      <!-- Marcador visual sobre el punto de interacción -->
+      <a-ring id="patient-marker" visible="false" radius-inner="0.08" radius-outer="0.12" color="#38BDF8"
+              rotation="-90 0 0"
+              animation="property: scale; from: 0.9 0.9 0.9; to: 1.25 1.25 1.25; dir: alternate; loop: true; dur: 600">
+      </a-ring>
 
-    let x, z;
+      <!-- Venda 3D que se enrolla alrededor de la pierna -->
+      <a-entity id="bandage-wrap-group" visible="false" rotation="0 -30 0">
+        <a-torus class="wrap-coil" visible="false" position="0 0 -0.075" radius="0.09" radius-tubular="0.018" color="#F8FAFC"></a-torus>
+        <a-torus class="wrap-coil" visible="false" position="0 0 -0.045" radius="0.092" radius-tubular="0.018" color="#E2E8F0"></a-torus>
+        <a-torus class="wrap-coil" visible="false" position="0 0 -0.015" radius="0.09" radius-tubular="0.018" color="#F8FAFC"></a-torus>
+        <a-torus class="wrap-coil" visible="false" position="0 0 0.015" radius="0.092" radius-tubular="0.018" color="#E2E8F0"></a-torus>
+        <a-torus class="wrap-coil" visible="false" position="0 0 0.045" radius="0.09" radius-tubular="0.018" color="#F8FAFC"></a-torus>
+        <a-torus class="wrap-coil" visible="false" position="0 0 0.075" radius="0.092" radius-tubular="0.018" color="#E2E8F0"></a-torus>
+      </a-entity>
 
-    do {
-      x = (Math.random() * 10) - 5;
-      z = (Math.random() * 10) - 5;
-
-    } while (
-      // Evitar el centro del plano
-      Math.sqrt(x * x + z * z) < 4 ||
-
-      // Evitar la zona de la ambulancia
-      Math.sqrt(
-        (x - ambulanciaX) ** 2 +
-        (z - ambulanciaZ) ** 2
-      ) < distanciaAmbulancia
-    );
-
-    tree.setAttribute('position', `${x} 2.5 ${z}`);
-
-    const escala = 2;
-
-    tree.setAttribute(
-      'scale',
-      `${escala} ${escala} ${escala}`
-    );
-
-    tree.setAttribute(
-      'rotation',
-      `0 ${Math.random() * 360} 0`
-    );
-
-    scene.appendChild(tree);
-  }
-</script>
-
-      <a-entity gltf-model="#m_aventurero" position="0.8 0.3 0.5" rotation="-90 -30 0" scale="0.7 0.7 0.7"></a-entity>
       <a-entity gltf-model="#trees" position="0 1.8 -2" rotation="0 0 0" scale="1.5 1.5 1.5"></a-entity>
       <a-entity gltf-model="#trees" position="3 1.8 -2" rotation="0 20 0" scale="1.5 1.5 1.5"></a-entity>
-      
+
       <a-entity class="interactivo" id="ambulance" gltf-model="#ambulancia" position="-4 0 1" rotation="0 -75 0" scale="0.2 0.2 0.2"
-        animation__enter="property: scale; to: 0.21 0.21 0.21;
-        dur: 200; startEvents: mouseenter"
-        animation__leave="property: scale; to: 0.2 0.2 0.2;
-        dur: 200; startEvents: mouseleave"></a-entity>
-        <a-text value="Salir de ejercicio" id="exit-text" color="#FFFFFF" position="-2 2.5 0.5" rotation="0 90 0"
-      align="center" width="4" color="#222D62"></a-text>
+        animation__enter="property: scale; to: 0.21 0.21 0.21; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 0.2 0.2 0.2; dur: 200; startEvents: mouseleave"></a-entity>
+      <a-text value="Salir de ejercicio" id="exit-text" color="#FFFFFF" position="-2 2.5 0.5" rotation="0 90 0"
+        align="center" width="4"></a-text>
+
       <a-entity class="interactivo" id="bandage-r" gltf-model="#bandage_r" position="0 0.6 1.5" rotation="90 0 0" scale="1 1 1"
-        animation__enter="property: scale; to: 1.2 1.2 1.2;
-        dur: 200; startEvents: mouseenter"
-        animation__leave="property: scale; to: 1 1 1;
-        dur: 200; startEvents: mouseleave"
+        animation__enter="property: scale; to: 1.2 1.2 1.2; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 1 1 1; dur: 200; startEvents: mouseleave"
         sound="src: #interact; on: click; positional: true"></a-entity>
-        <a-text id="bandager-text" value="Vendajes" position="0 1 1.5" rotation="0 80 0"
+      <a-text id="bandager-text" value="Vendajes" position="0 1 1.5" rotation="0 80 0"
         align="center" width="2" color="#FFFFFF" visible="false"></a-text>
 
       <a-entity id="bandaid" class="interactivo" gltf-model="#bandage" position="0 0.6 0.5" rotation="30 90 0" scale="0.1 0.1 0.1"
-       animation__enter="property: scale; to: 0.12 0.12 0.12;
-        dur: 200; startEvents: mouseenter"
-        animation__leave="property: scale; to: 0.1 0.1 0.1;
-        dur: 200; startEvents: mouseleave"
+        animation__enter="property: scale; to: 0.12 0.12 0.12; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 0.1 0.1 0.1; dur: 200; startEvents: mouseleave"
         sound="src: #interact; on: click; positional: true"></a-entity>
-        <a-text id="bandaid-text" value="Parche curita" position="0 1 0.7" rotation="0 80 0"
+      <a-text id="bandaid-text" value="Parche curita" position="0 1 0.7" rotation="0 80 0"
         align="center" width="2" color="#FFFFFF" visible="false"></a-text>
 
       <a-entity class="interactivo" id="needle" gltf-model="#jeringa" position="0 0.6 1" rotation="90 0 0" scale="1 1 1"
-        animation__enter="property: scale; to: 1.2 1.2 1.2;
-        dur: 200; startEvents: mouseenter"
-        animation__leave="property: scale; to: 1 1 1;
-        dur: 200; startEvents: mouseleave"
-        sound="src: #interact; on: click; positional: true">
-
-      </a-entity>
-        <a-text id="needle-text" value="Jeringa de anestesia" position="0 1 1" rotation="0 80 0"
+        animation__enter="property: scale; to: 1.2 1.2 1.2; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 1 1 1; dur: 200; startEvents: mouseleave"
+        sound="src: #interact; on: click; positional: true"></a-entity>
+      <a-text id="needle-text" value="Jeringa de anestesia" position="0 1 1" rotation="0 80 0"
         align="center" width="2" color="#FFFFFF" visible="false"></a-text>
 
       <a-entity gltf-model="#table_f" position="0 0.3 1" rotation="0 0 0" scale="0.4 0.4 0.4"></a-entity>
-      <a-entity gltf-model="#bed" position="1 0.2 0" rotation="0 -30 0" scale="1.5 1.5 1.5"></a-entity>  
+      <a-entity gltf-model="#bed" position="1 0.2 0" rotation="0 -30 0" scale="1.5 1.5 1.5"></a-entity>
       <a-entity gltf-model="#IVfluid" position="0.5 0.7 0" rotation="0 30 0" scale="1.5 1.5 1.5"></a-entity>
-      <a-entity id="hint1-icon"class="interactivo" gltf-model="#icono_ambulancia" position="2 0.5 0" rotation="0 -75 0" scale="0.2 0.2 0.2"
-        animation__enter="property: scale; to: 0.3 0.3 0.3;
-        dur: 200; startEvents: mouseenter"
-        animation__leave="property: scale; to: 0.2 0.2 0.2;
-        dur: 200; startEvents: mouseleave"
+
+      <a-entity id="hint1-icon" class="interactivo" gltf-model="#icono_ambulancia" position="2 0.5 0" rotation="0 -75 0" scale="0.2 0.2 0.2"
+        animation__enter="property: scale; to: 0.3 0.3 0.3; dur: 200; startEvents: mouseenter"
+        animation__leave="property: scale; to: 0.2 0.2 0.2; dur: 200; startEvents: mouseleave"
         animation="property: rotation; from: 0 0 0; to: 0 360 0; loop: true; dur: 3000; easing: linear"
         sound="src: #interact; on: click; positional: true"></a-entity>
-        <a-text id="hint-1" value="Esguince de tobillo,
+      <a-text id="hint-1" value="Esguince de tobillo,
         inicia con analgesicos y coloca el vendaje" position="2 1 0" rotation="0 0 0"
         align="center" width="2" color="#FFFFFF" visible="false"></a-text>
-      <a-entity camera="fov:60" look-controls wasd-controls camera-boundary position="1 1.3 3"
-      sound="src: #ambient_forest; loop: true; autoplay: true; positional: false; volume: 0.5"
-      light="type: spot; color: #FFFFFF; intensity: 3; angle: 35; penumbra: 0.5; distance: 15"
-      position="0 0 -0.5"
-      rotation="0 0 0">
-      <a-text
-        id="correct-message"
-        value="¡Bien!"
-        position="0 0.3 -2"
-        align="center"
-        width="4"
-        color="#00FF00"
-        visible="false">
-    </a-text>
 
-    <a-text
-        id="fail-message"
-        value="Mal, comienza desde el inicio"
-        position="0 0.3 -2"
-        align="center"
-        width="4"
-        color="#FF0000"
-        visible="false">
-    </a-text>
-  </a-entity>
+      <a-entity id="player-camera" camera="fov:60" look-controls wasd-controls camera-boundary position="1 1.3 3" rotation="0 0 0"
+        sound="src: #ambient_forest; loop: true; autoplay: true; positional: false; volume: 0.5"
+        light="type: spot; color: #FFFFFF; intensity: 3; angle: 35; penumbra: 0.5; distance: 15">
+        <a-text id="correct-message" value="¡Bien!" position="0 0.3 -2" align="center" width="4" color="#00FF00" visible="false"></a-text>
+        <a-text id="fail-message" value="" position="0 0.3 -2" align="center" width="3" color="#FF0000" visible="false"></a-text>
+      </a-entity>
 
       <a-plane rotation="-90 0 0" width="30" height="30" color="#7BC8A4"></a-plane>
       <a-sky color="#1B2033"></a-sky>
@@ -203,217 +512,566 @@
       <a-light type="ambient" color="#8FA0D8" intensity="0.25"></a-light>
       <a-light type="point" color="#FF9A3C" intensity="3" position="0.5 1.5 0.5"></a-light>
     </a-scene>
+
     <script>
+      const sceneEl = document.querySelector('a-scene');
+      const cameraEl = document.querySelector('#player-camera');
+      const ambulance = document.querySelector('#ambulance');
+      const fade = document.querySelector('#fade');
+      const finishSound = document.querySelector('#finish');
+      const correcto1Sound = document.querySelector('#correcto_1');
+      const correcto2Sound = document.querySelector('#correcto_2');
+      const errorSound = document.querySelector('#error');
 
-const ambulance = document.querySelector("#ambulance");
-const fade = document.querySelector("#fade");
-const finishSound = document.querySelector("#finish");
-const correcto1Sound = document.querySelector("#correcto_1");
-const correcto2Sound = document.querySelector("#correcto_2");
-const errorSound = document.querySelector("#error");
+      const patientEl = document.querySelector('#patient');
+      const activeNeedleEl = document.querySelector('#active-needle');
+      const patientMarkerEl = document.querySelector('#patient-marker');
+      const bandageWrapGroup = document.querySelector('#bandage-wrap-group');
+      const wrapCoils = Array.from(document.querySelectorAll('.wrap-coil'));
 
-function playSound(sound) {
-    sound.pause();
-    sound.currentTime = 0;
-    sound.play();
+      // HUD elements
+      const minigameHud = document.querySelector('#minigame-hud');
+      const minigameTitle = document.querySelector('#minigame-title');
+      const minigameSubtitle = document.querySelector('#minigame-subtitle');
+      const minigameCancelBtn = document.querySelector('#minigame-cancel');
+
+      const needleGaugeBox = document.querySelector('#needle-gauge-box');
+      const needleFill = document.querySelector('#needle-fill');
+      const needleFeedback = document.querySelector('#needle-feedback');
+      const needleHoldBtn = document.querySelector('#needle-hold-btn');
+
+      const wrapOverlay = document.querySelector('#wrap-overlay');
+      const wrapRingUi = document.querySelector('#wrap-ring-ui');
+      const wrapProgressCircle = document.querySelector('#wrap-progress-circle');
+      const wrapCountText = document.querySelector('#wrap-count-text');
+
+      function playSound(sound) {
+        sound.pause();
+        sound.currentTime = 0;
+        return sound.play().catch(() => {});
+      }
+
+      function refreshRaycaster() {
+        const rc = sceneEl.components && sceneEl.components.raycaster;
+        if (rc) rc.refreshObjects();
+      }
+
+      function setPatientInteractive(enabled) {
+        if (enabled) {
+          patientEl.classList.add('interactivo');
+        } else {
+          patientEl.classList.remove('interactivo');
+        }
+        refreshRaycaster();
+      }
+
+      function setCameraLookEnabled(enabled) {
+        cameraEl.setAttribute('look-controls', 'enabled', enabled);
+      }
+
+      function getScreenPosition(worldPos) {
+        const threeCamera = sceneEl.camera;
+        if (!threeCamera) {
+          return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        }
+        const projected = worldPos.clone().project(threeCamera);
+        if (projected.z > 1) {
+          return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        }
+        const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+        return {
+          x: Math.max(120, Math.min(window.innerWidth - 120, x)),
+          y: Math.max(120, Math.min(window.innerHeight - 120, y))
+        };
+      }
+
+      let transitioning = false;
+
+      ambulance.addEventListener('click', function () {
+        if (transitioning || gameFinished) return;
+        cleanupMinigame(false);
+        transitioning = true;
+
+        document.querySelector('#final-message').innerText = 'Paciente no estable...';
+        finishSound.play().catch(() => {});
+        fade.classList.add('active');
+
+        setTimeout(function () {
+          window.location.href = 'index.html';
+        }, 5000);
+      });
+
+      AFRAME.registerComponent('camera-boundary', {
+        tick: function () {
+          const pos = this.el.object3D.position;
+          const maxX = 3;
+          const maxZ = 4;
+          pos.x = Math.max(-maxX, Math.min(maxX, pos.x));
+          pos.z = Math.max(-maxZ, Math.min(maxZ, pos.z));
+        }
+      });
+
+      const needle = document.querySelector('#needle');
+      const needleText = document.querySelector('#needle-text');
+      needle.addEventListener('mouseenter', () => needleText.setAttribute('visible', true));
+      needle.addEventListener('mouseleave', () => needleText.setAttribute('visible', false));
+
+      const bandage = document.querySelector('#bandaid');
+      const bandageText = document.querySelector('#bandaid-text');
+      bandage.addEventListener('mouseenter', () => bandageText.setAttribute('visible', true));
+      bandage.addEventListener('mouseleave', () => bandageText.setAttribute('visible', false));
+
+      const bandager = document.querySelector('#bandage-r');
+      const bandagerText = document.querySelector('#bandager-text');
+      bandager.addEventListener('mouseenter', () => bandagerText.setAttribute('visible', true));
+      bandager.addEventListener('mouseleave', () => bandagerText.setAttribute('visible', false));
+
+      const hint1icon = document.querySelector('#hint1-icon');
+      const hint1text = document.querySelector('#hint-1');
+      hint1icon.addEventListener('click', () => {
+        hint1text.setAttribute('visible', true);
+        setTimeout(() => {
+          hint1text.setAttribute('visible', false);
+        }, 3000);
+      });
+
+      const correctMessage = document.querySelector('#correct-message');
+      const failMessage = document.querySelector('#fail-message');
+
+      let step = 0;
+      let gameFinished = false;
+
+      // Estado de minijuegos
+      let activeMinigame = null; // null | 'needle' | 'bandage'
+      let needlePhase = null;    // null | 'aim' | 'inject'
+      let bandagePhase = null;   // null | 'aim' | 'wrap'
+
+      // Variables minijuego de jeringa
+      let needleTargetPoint = null;
+      let needleProgress = 0;
+      let isPressingNeedle = false;
+      let needleRafId = null;
+      let lastNeedleFrame = 0;
+
+      // Variables minijuego de vendaje
+      const WRAP_TURNS_REQUIRED = 3;
+      const WRAP_CIRCUMFERENCE = 339.292;
+      let isDraggingWrap = false;
+      let wrapCenter = { x: 0, y: 0 };
+      let lastWrapAngle = null;
+      let totalWrapRadians = 0;
+
+      function showCorrectMessage() {
+        correctMessage.setAttribute('visible', true);
+        setTimeout(() => correctMessage.setAttribute('visible', false), 2000);
+      }
+
+     function showFailMessage(message) {
+  failMessage.setAttribute('value', message);
+  failMessage.setAttribute('visible', true);
+
+  setTimeout(() => {
+    failMessage.setAttribute('visible', false);
+  }, 3500);
 }
-let transitioning = false;
 
-ambulance.addEventListener("click", function() {
+      function cleanupMinigame(keepBandage) {
+        activeMinigame = null;
+        needlePhase = null;
+        bandagePhase = null;
+        isPressingNeedle = false;
+        isDraggingWrap = false;
+        lastWrapAngle = null;
 
-    if (transitioning) return;
+        if (needleRafId) {
+          cancelAnimationFrame(needleRafId);
+          needleRafId = null;
+        }
 
-    if (gameFinished) return;
+        setPatientInteractive(false);
+        setCameraLookEnabled(true);
 
-    transitioning = true;
+        minigameHud.classList.add('hidden');
+        needleGaugeBox.classList.add('hidden');
+        wrapOverlay.classList.add('hidden');
+        patientMarkerEl.setAttribute('visible', false);
+        activeNeedleEl.setAttribute('visible', false);
 
-    document.querySelector("#final-message").innerText =
-        "Paciente no estable...";
+        if (!keepBandage) {
+          bandageWrapGroup.setAttribute('visible', false);
+          wrapCoils.forEach((coil) => coil.setAttribute('visible', false));
+        }
+      }
 
-    finishSound.play();
+      function failGame(message) {
+        mistakes++;
+        cleanupMinigame(false);
+        showFailMessage(message);
+        playSound(errorSound);
+        step = 0;
+        gameFinished = false;
+      }
 
-    fade.classList.add("active");
+      minigameCancelBtn.addEventListener('click', () => {
+        cleanupMinigame(step >= 2);
+      });
 
-    setTimeout(function() {
-        window.location.href = "index.html";
-    }, 5000);
+      // --- MINIJUEGO 1: JERINGA ---
+      function startNeedleMinigame() {
+        activeMinigame = 'needle';
+        needlePhase = 'aim';
+        needleProgress = 0;
+        needleFill.style.width = '0%';
+        needleFeedback.textContent = '';
 
-});
+        minigameTitle.textContent = 'Jeringa de anestesia';
+        minigameSubtitle.textContent = 'Haz clic en el paciente (m_aventurero) para insertar la aguja.';
+        minigameHud.classList.remove('hidden');
+        needleGaugeBox.classList.add('hidden');
 
-AFRAME.registerComponent('camera-boundary', {
-  tick: function () {
-    const pos = this.el.object3D.position;
+        // Mostrar marcador sobre el paciente mientras apunta
+        const patientPos = new THREE.Vector3();
+        patientEl.object3D.getWorldPosition(patientPos);
+        patientMarkerEl.setAttribute('position', `${patientPos.x} ${patientPos.y + 0.22} ${patientPos.z}`);
+        patientMarkerEl.setAttribute('color', '#38BDF8');
+        patientMarkerEl.setAttribute('visible', true);
 
-    // Maximum distance from the center
-    const maxX = 3;
-    const maxZ = 4;
+        setPatientInteractive(true);
+      }
 
-    // Keep camera inside the forest
-    pos.x = Math.max(-maxX, Math.min(maxX, pos.x));
-    pos.z = Math.max(-maxZ, Math.min(maxZ, pos.z));
-  }
-});
-const needle = document.querySelector("#needle");
-const needleText = document.querySelector("#needle-text");
-needle.addEventListener("mouseenter", () => needleText.setAttribute("visible", true));
-needle.addEventListener("mouseleave", () => needleText.setAttribute("visible", false));
+      function beginNeedleInsertion(worldPoint) {
+        needlePhase = 'inject';
+        needleTargetPoint = worldPoint.clone();
+        needleProgress = 0;
+        needleFill.style.width = '0%';
+        needleFeedback.textContent = '';
 
-const bandage = document.querySelector("#bandaid");
-const bandageText = document.querySelector("#bandaid-text");
-bandage.addEventListener("mouseenter", () => bandageText.setAttribute("visible", true));
-bandage.addEventListener("mouseleave", () => bandageText.setAttribute("visible", false));
+        setPatientInteractive(false);
+        setCameraLookEnabled(false);
 
-const bandager = document.querySelector("#bandage-r");
-const bandagerText = document.querySelector("#bandager-text");
-bandager.addEventListener("mouseenter", () => bandagerText.setAttribute("visible", true));
-bandager.addEventListener("mouseleave", () => bandagerText.setAttribute("visible", false));
+        patientMarkerEl.setAttribute('position', `${worldPoint.x} ${worldPoint.y + 0.03} ${worldPoint.z}`);
+        activeNeedleEl.setAttribute('position', `${worldPoint.x} ${worldPoint.y + 0.35} ${worldPoint.z}`);
+        activeNeedleEl.setAttribute('visible', true);
 
+        minigameSubtitle.textContent = 'Mantén presionado para insertar la aguja hasta la zona verde y suelta.';
+        needleGaugeBox.classList.remove('hidden');
+      }
 
-const hint1icon = document.querySelector("#hint1-icon");
-const hint1text = document.querySelector("#hint-1");
-hint1icon.addEventListener("click", () => {
+      function updateNeedlePosition() {
+        if (!needleTargetPoint) return;
+        const startY = needleTargetPoint.y + 0.35;
+        const endY = needleTargetPoint.y + 0.04;
+        const currentY = startY + (endY - startY) * (needleProgress / 100);
+        activeNeedleEl.setAttribute('position', `${needleTargetPoint.x} ${currentY} ${needleTargetPoint.z}`);
+      }
 
-    hint1text.setAttribute("visible", true);
-    setTimeout(() => {
-        hint1text.setAttribute("visible", false);
-    }, 3000);
-});
-const correctMessage = document.querySelector("#correct-message");
-const failMessage = document.querySelector("#fail-message");
+      function stepNeedleLoop(timestamp) {
+        if (!isPressingNeedle || activeMinigame !== 'needle' || needlePhase !== 'inject') {
+          needleRafId = null;
+          return;
+        }
+        if (!lastNeedleFrame) lastNeedleFrame = timestamp;
+        const dt = (timestamp - lastNeedleFrame) / 1000;
+        lastNeedleFrame = timestamp;
 
-let step = 0;
-let gameFinished = false;
+        needleProgress = Math.min(100, needleProgress + dt * 55);
+        needleFill.style.width = `${needleProgress}%`;
+        updateNeedlePosition();
 
+        if (needleProgress >= 100) {
+          finishNeedlePress();
+          return;
+        }
+        needleRafId = requestAnimationFrame(stepNeedleLoop);
+      }
 
-// Mostrar mensaje correcto
-function showCorrectMessage() {
+      function startNeedlePress() {
+        if (activeMinigame !== 'needle' || needlePhase !== 'inject' || isPressingNeedle) return;
+        isPressingNeedle = true;
+        needleFeedback.textContent = '';
+        lastNeedleFrame = 0;
+        needleRafId = requestAnimationFrame(stepNeedleLoop);
+      }
 
-    correctMessage.setAttribute("visible", true);
+      function finishNeedlePress() {
+        if (!isPressingNeedle) return;
+        isPressingNeedle = false;
+        if (needleRafId) {
+          cancelAnimationFrame(needleRafId);
+          needleRafId = null;
+        }
 
-    setTimeout(() => {
-        correctMessage.setAttribute("visible", false);
-    }, 2000);
-}
+        if (needleProgress >= 65 && needleProgress <= 85) {
+          // Éxito al insertar la aguja
+          step = 1;
+          showCorrectMessage();
+          playSound(correcto1Sound);
+          cleanupMinigame(false);
+          console.log('Correcto: Jeringa insertada en m_aventurero');
+        } else {
+          // Reintentar la inserción
+          mistakes++;
+          playSound(errorSound);
+          needleFeedback.textContent = needleProgress < 65
+            ? 'Muy superficial. Mantén un poco más hasta la zona verde.'
+            : 'Demasiado profundo. Suelta dentro de la zona verde.';
+          needleProgress = 0;
+          needleFill.style.width = '0%';
+          updateNeedlePosition();
+        }
+      }
 
+      needleHoldBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        startNeedlePress();
+      });
+      window.addEventListener('pointerup', () => {
+        if (isPressingNeedle) finishNeedlePress();
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && activeMinigame === 'needle' && needlePhase === 'inject') {
+          e.preventDefault();
+          if (!e.repeat) startNeedlePress();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && isPressingNeedle) {
+          e.preventDefault();
+          finishNeedlePress();
+        }
+      });
 
-// Mostrar mensaje de error
-function showFailMessage() {
+      // --- MINIJUEGO 2: VENDAJE EN LA PIERNA ---
+      function startBandageMinigame() {
+        activeMinigame = 'bandage';
+        bandagePhase = 'aim';
+        totalWrapRadians = 0;
+        lastWrapAngle = null;
 
-    failMessage.setAttribute("visible", true);
+        minigameTitle.textContent = 'Vendaje de pierna';
+        minigameSubtitle.textContent = 'Haz clic sobre la pierna del paciente (m_aventurero) para comenzar a vendar.';
+        minigameHud.classList.remove('hidden');
+        needleGaugeBox.classList.add('hidden');
 
-    setTimeout(() => {
-        failMessage.setAttribute("visible", false);
-    }, 2000);
-}
+        const patientPos = new THREE.Vector3();
+        patientEl.object3D.getWorldPosition(patientPos);
+        patientMarkerEl.setAttribute('position', `${patientPos.x} ${patientPos.y + 0.22} ${patientPos.z}`);
+        patientMarkerEl.setAttribute('color', '#4ADE80');
+        patientMarkerEl.setAttribute('visible', true);
 
+        setPatientInteractive(true);
+      }
 
-// Reiniciar el ejercicio después de un error
-function failGame() {
+      function beginBandageWrap(legWorldPoint) {
+        bandagePhase = 'wrap';
+        totalWrapRadians = 0;
+        lastWrapAngle = null;
 
-    showFailMessage();
+        setPatientInteractive(false);
+        setCameraLookEnabled(false);
 
-    // Play error sound
-    playSound(errorSound);
+        patientMarkerEl.setAttribute('visible', false);
+        bandageWrapGroup.setAttribute('position', `${legWorldPoint.x} ${legWorldPoint.y + 0.02} ${legWorldPoint.z}`);
+        bandageWrapGroup.setAttribute('visible', true);
+        wrapCoils.forEach((coil) => coil.setAttribute('visible', false));
 
-    // Reset exercise
-    step = 0;
-    gameFinished = false;
-}
+        wrapCenter = getScreenPosition(legWorldPoint);
+        wrapRingUi.style.left = `${wrapCenter.x}px`;
+        wrapRingUi.style.top = `${wrapCenter.y}px`;
+        wrapProgressCircle.style.strokeDashoffset = WRAP_CIRCUMFERENCE;
+        wrapCountText.textContent = `0 / ${WRAP_TURNS_REQUIRED}`;
 
+        minigameSubtitle.textContent = 'Mantén presionado y arrastra en círculos alrededor de la pierna (3 vueltas).';
+        wrapOverlay.classList.remove('hidden');
+      }
 
-// JERINGA
-needle.addEventListener("click", function () {
+      function updateBandageVisuals(progress) {
+        const clamped = Math.max(0, Math.min(1, progress));
+        wrapProgressCircle.style.strokeDashoffset = WRAP_CIRCUMFERENCE * (1 - clamped);
 
-    if (gameFinished || transitioning) return;
+        const turnsDone = Math.min(WRAP_TURNS_REQUIRED, Math.floor(clamped * WRAP_TURNS_REQUIRED));
+        wrapCountText.textContent = `${turnsDone} / ${WRAP_TURNS_REQUIRED}`;
 
-    // Jeringa is only correct as the first step
-    if (step === 0) {
+        const visibleCount = Math.ceil(clamped * wrapCoils.length);
+        wrapCoils.forEach((coil, idx) => {
+          coil.setAttribute('visible', idx < visibleCount);
+        });
+      }
 
-        step = 1;
+      wrapOverlay.addEventListener('pointerdown', (e) => {
+        if (activeMinigame !== 'bandage' || bandagePhase !== 'wrap') return;
+        isDraggingWrap = true;
+        wrapOverlay.setPointerCapture(e.pointerId);
+        lastWrapAngle = Math.atan2(e.clientY - wrapCenter.y, e.clientX - wrapCenter.x);
+      });
 
-        showCorrectMessage();
+      wrapOverlay.addEventListener('pointermove', (e) => {
+        if (!isDraggingWrap || activeMinigame !== 'bandage' || bandagePhase !== 'wrap') return;
 
-        // Play first correct sound
-        playSound(correcto1Sound);
+        const dx = e.clientX - wrapCenter.x;
+        const dy = e.clientY - wrapCenter.y;
+        if (Math.hypot(dx, dy) < 12) return;
 
-        console.log("Correcto: Jeringa");
+        const currentAngle = Math.atan2(dy, dx);
+        if (lastWrapAngle !== null) {
+          let delta = currentAngle - lastWrapAngle;
+          if (delta > Math.PI) delta -= 2 * Math.PI;
+          if (delta < -Math.PI) delta += 2 * Math.PI;
+          totalWrapRadians += Math.abs(delta);
+        }
+        lastWrapAngle = currentAngle;
 
-    } else {
+        const targetRadians = WRAP_TURNS_REQUIRED * 2 * Math.PI;
+        const progress = totalWrapRadians / targetRadians;
+        updateBandageVisuals(progress);
 
-        failGame();
+        if (progress >= 1) {
+          isDraggingWrap = false;
+          completeBandageMinigame();
+        }
+      });
 
-        console.log("Incorrecto: Jeringa");
-    }
-});
+      function stopWrapDrag() {
+        isDraggingWrap = false;
+        lastWrapAngle = null;
+      }
 
+      wrapOverlay.addEventListener('pointerup', stopWrapDrag);
+      wrapOverlay.addEventListener('pointercancel', stopWrapDrag);
 
-// BANDAGE_R
-bandager.addEventListener("click", function () {
-
-    if (gameFinished || transitioning) return;
-
-    // Only correct after selecting the needle
-    if (step === 1) {
+      function completeBandageMinigame() {
+        completionTimeMs = Date.now() - startTime;
+        updateBandageVisuals(1);
+        cleanupMinigame(true); // Mantener el vendaje 3D puesto en la pierna
 
         step = 2;
-        showCorrectMessage();
         gameFinished = true;
+        showCorrectMessage();
+        console.log('Correcto: Vendaje completado');
 
-        console.log("Correcto: Bandage_r");
-
-        // Play second correct sound
-        correcto2Sound.onended = function() {
-            victoryTransition();
+        let finishedTriggered = false;
+        const triggerVictory = () => {
+          if (finishedTriggered) return;
+          finishedTriggered = true;
+          victoryTransition();
         };
 
+        correcto2Sound.onended = triggerVictory;
+        correcto2Sound.onerror = triggerVictory;
         playSound(correcto2Sound);
 
-        // Fallback in case the audio fails
-        correcto2Sound.onerror = function() {
-            victoryTransition();
-        };
+        // Respaldo por si el navegador bloquea el audio
+        setTimeout(triggerVictory, 3500);
+      }
 
-    } else {
+      // Clic sobre el paciente m_aventurero durante el apuntado de cualquiera de los minijuegos
+      patientEl.addEventListener('click', function (evt) {
+        if (!activeMinigame) return;
 
-        failGame();
+        const hitPoint = new THREE.Vector3();
+        if (evt.detail && evt.detail.intersection && evt.detail.intersection.point) {
+          hitPoint.copy(evt.detail.intersection.point);
+        } else {
+          patientEl.object3D.getWorldPosition(hitPoint);
+          hitPoint.y += 0.2;
+        }
 
-        console.log("Incorrecto: Bandage_r");
-    }
+        if (activeMinigame === 'needle' && needlePhase === 'aim') {
+          beginNeedleInsertion(hitPoint);
+        } else if (activeMinigame === 'bandage' && bandagePhase === 'aim') {
+          beginBandageWrap(hitPoint);
+        }
+      });
+
+      // JERINGA
+      needle.addEventListener('click', function () {
+  if (gameFinished || transitioning || activeMinigame) return;
+
+  if (step === 0) {
+    startNeedleMinigame();
+    console.log('Minijuego iniciado: Jeringa');
+  } else {
+    failGame('La jeringa debe utilizarse primero para adormecer el área.');
+    console.log('Incorrecto: Jeringa');
+  }
 });
-// BANDAGE NORMAL
-bandage.addEventListener("click", function () {
 
-    if (gameFinished) return;
+      // VENDAJE (BANDAGE_R)
+      bandager.addEventListener('click', function () {
+  if (gameFinished || transitioning || activeMinigame) return;
 
-    // Bandage normal SIEMPRE es incorrecto
-    failGame();
-
-    console.log("Incorrecto: Bandage");
+  if (step === 1) {
+    startBandageMinigame();
+    console.log('Minijuego iniciado: Bandage_r');
+  } else {
+    failGame('Antes de vendar al paciente, hay que adormecer la zona para minimizar el dolor.');
+    console.log('Incorrecto: Bandage_r');
+  }
 });
-function victoryTransition() {
 
-    if (transitioning) return;
+      // BANDAGE NORMAL
+      bandage.addEventListener('click', function () {
+  if (gameFinished || transitioning || activeMinigame) return;
 
-    transitioning = true;
+  failGame('Parche curita solo se usa para heridas menores luego de desinfectar la zona.');
+  console.log('Incorrecto: Parche curita');
+});
 
-    // Victory message
-    document.querySelector("#final-message").innerText =
-        "¡Paciente estable!";
+      function victoryTransition() {
+        if (transitioning) return;
+        transitioning = true;
 
-    // Play finish sound
-    finishSound.play();
+        setCameraLookEnabled(false);
 
-    // Fade to black
-    fade.classList.add("active");
+        const totalSeconds = Math.max(0, Math.round(completionTimeMs / 1000));
+        resultsTimeEl.textContent = formatTime(totalSeconds);
+        resultsMistakesEl.textContent = mistakes;
 
-    // Load next HTML
-    setTimeout(function() {
+        resultsScreen.classList.remove('hidden');
+        requestAnimationFrame(() => resultsScreen.classList.add('visible'));
 
-        window.location.href = "index.html";
+        // Mostrar resultados 5s y luego iniciar el fade a index.html
+        setTimeout(function () {
+          document.querySelector('#final-message').innerText = '¡Paciente estable!';
+          finishSound.play().catch(() => {});
+          fade.classList.add('active');
 
-    }, 5000);
+          setTimeout(function () {
+            window.location.href = 'index.html';
+          }, 2500);
+        }, 5000);
+      }
 
-}
-</script>
+      // PANTALLA DE CARGA
+const loadingScreen = document.querySelector('#loading-screen');
+
+sceneEl.addEventListener('loaded', function () {
+  // Espera un pequeño momento para asegurar
+  // que la escena ya esté completamente visible
+  setTimeout(() => {
+    loadingScreen.classList.add('loaded');
+    startTime = Date.now();
+    // Elimina la pantalla después del fundido
+    setTimeout(() => {
+      loadingScreen.remove();
+    }, 1500);
+
+  }, 500);
+});
+      const resultsScreen = document.querySelector('#results-screen');
+      const resultsTimeEl = document.querySelector('#results-time');
+      const resultsMistakesEl = document.querySelector('#results-mistakes');
+
+      let startTime = Date.now();
+      let completionTimeMs = 0;
+      let mistakes = 0;
+
+      function formatTime(totalSeconds) {
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+    </script>
   </body>
 </html>
