@@ -12,7 +12,7 @@ Simulador de casos medicos, para estudiantes de medicina, con un objetivo de inm
 
 ## 2 · Cómo se usa
 
-* Enlace a la escena: https://allan-miranda-ugm.github.io/Emergency\_case/
+* Enlace a la escena: https://allan-miranda-ugm.github.io/Emergency_case/
 * Dispositivo pensado: computador / teléfono
 * Al entrar: Iniciar seleccionando el primer caso, para ser transportado al primer escenario, al entrar es posible ver elementos para su interacción, la mas notable es una medalla giratoria con símbolo de ambulancia, al hacerle click, aparece el contexto de la escena, y la recomendación sobre el procedimiento, luego están los instrumentos medicos, estos deben usarse en orden correcto para poder aprobar el caso.
 
