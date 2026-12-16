@@ -8,7 +8,9 @@
   <body>
     <div id="loading-screen">
   <div id="loading-text">Llegando al paciente...</div>
-
+<div id="mobile-joystick">
+  <div id="joystick-knob"></div>
+</div>
 </div>
     <div id="fade">
       <h1 id="final-message">¡Paciente estable!</h1>
@@ -73,6 +75,38 @@
     </div>
 
     <style>
+      #mobile-joystick {
+  display: none;
+  position: fixed;
+  bottom: 35px;
+  left: 35px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  z-index: 6000;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#joystick-knob {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  left: 35px;
+  top: 35px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  pointer-events: none;
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  #mobile-joystick {
+    display: block;
+  }
+}
       #loading-screen {
   position: fixed;
   top: 0;
@@ -456,7 +490,7 @@
       <a-text id="hint-1" value="Accidente de auto, aplica presion, extrae el cristal, limpia el area, aplica vendajes." position="3 1 0" rotation="0 0 0"
         align="center" width="2" color="#FFFFFF" visible="false"></a-text>
 
-      <a-entity id="player-camera" camera="fov:60" look-controls wasd-controls camera-boundary position="1 1.3 3" rotation="0 0 0"
+      <a-entity id="player-camera" camera="fov:60" look-controls wasd-controls camera-boundary mobile-movement position="1 1.3 3" rotation="0 0 0"
         sound="src: #ambient_city2; loop: true; autoplay: true; positional: false; volume: 0.5"
         light="type: spot; color: #FFFFFF; intensity: 3; angle: 35; penumbra: 0.5; distance: 15">
         <a-text id="correct-message" value="¡Bien!" position="0 0.3 -2" align="center" width="4" color="#00FF00" visible="false"></a-text>
@@ -478,6 +512,66 @@
    
 
     <script>
+      const joystick = document.querySelector('#mobile-joystick');
+const joystickKnob = document.querySelector('#joystick-knob');
+
+let joystickActive = false;
+let joystickPointerId = null;
+
+const joystickRadius = 35;
+
+joystick.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+
+  joystickActive = true;
+  joystickPointerId = e.pointerId;
+
+  joystick.setPointerCapture(e.pointerId);
+
+  updateJoystick(e);
+});
+
+joystick.addEventListener('pointermove', (e) => {
+  if (!joystickActive || e.pointerId !== joystickPointerId) return;
+
+  updateJoystick(e);
+});
+
+function updateJoystick(e) {
+  const rect = joystick.getBoundingClientRect();
+
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  let dx = e.clientX - centerX;
+  let dy = e.clientY - centerY;
+
+  const distance = Math.sqrt(dx * dx + dy * dy);
+
+  if (distance > joystickRadius) {
+    dx = (dx / distance) * joystickRadius;
+    dy = (dy / distance) * joystickRadius;
+  }
+
+  joystickKnob.style.transform =
+    `translate(${dx}px, ${dy}px)`;
+
+  mobileMoveX = dx / joystickRadius;
+  mobileMoveY = -dy / joystickRadius;
+}
+
+function resetJoystick() {
+  joystickActive = false;
+  joystickPointerId = null;
+
+  mobileMoveX = 0;
+  mobileMoveY = 0;
+
+  joystickKnob.style.transform = 'translate(0px, 0px)';
+}
+
+joystick.addEventListener('pointerup', resetJoystick);
+joystick.addEventListener('pointercancel', resetJoystick);
       const sceneEl = document.querySelector('a-scene');
       const cameraEl = document.querySelector('#player-camera');
       const ambulance = document.querySelector('#ambulance');
@@ -745,7 +839,33 @@
           }
         }
       });
+let mobileMoveX = 0;
+let mobileMoveY = 0;
 
+AFRAME.registerComponent('mobile-movement', {
+  tick: function (time, timeDelta) {
+    if (activeMinigame || transitioning || gameFinished) return;
+
+    const speed = 0.003 * timeDelta;
+
+    const camera = this.el.object3D;
+    const yaw = camera.rotation.y;
+
+    // Forward and backward
+    const forwardX = -Math.sin(yaw);
+    const forwardZ = -Math.cos(yaw);
+
+    // Left and right
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+
+    camera.position.x +=
+      (forwardX * mobileMoveY + rightX * mobileMoveX) * speed;
+
+    camera.position.z +=
+      (forwardZ * mobileMoveY + rightZ * mobileMoveX) * speed;
+  }
+});
       AFRAME.registerComponent('camera-boundary', {
         tick: function () {
           const pos = this.el.object3D.position;
