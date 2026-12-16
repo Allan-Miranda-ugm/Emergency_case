@@ -50,7 +50,7 @@ Simulador de casos medicos, para estudiantes de medicina, con un objetivo de inm
 
 ## 4 · Decisiones
 
-* Decidi una iluminación que se asemeje a un ambiente nocturno, con sonidos que solo apoyen el impacto visual y que no distraigan al usuario, para que así haya mas enfoque en las tareas a la mano, las interacciones están a la vista y se permiten los errores las veces que sean necesarias.
+* Decidí una iluminación que se asemeje a un ambiente nocturno, con sonidos que solo apoyen el impacto visual y que no distraigan al usuario, para que así haya mas enfoque en las tareas a la mano, las interacciones están a la vista y se permiten los errores las veces que sean necesarias.
 * Eliminé el sistema de puntaje, para Destacar aun más el enfoque de ensayo y error que quiero darlo a mi proyecto
 
 ## 5 · Testing
