@@ -55,7 +55,7 @@ Simulador de casos medicos, para estudiantes de medicina, con un objetivo de inm
 
 ## 5 · Testing
 
-Video del recorrido: https://youtu.be/Io01NVRmhoM
+Video del recorrido: https://youtu.be/JhqDGyveH_k
 
 ### Abrir el enlace en ventana privada
 
