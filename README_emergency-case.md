@@ -87,7 +87,7 @@ Video del recorrido: https://youtu.be/Io01NVRmhoM
 
 ## 6 · Uso de IA
 
-* La IA (Chat GPT) asistió en cuanto al uso de JavaScript en ciertas partes como por ejemplo el funcionamiento del menu principal, la transición entre escenas y la distribución random de arboles y el sistema de selecciones correctas.
+* La IA (Chat GPT y Antigravity) asistió en cuanto al uso de JavaScript en ciertas partes como por ejemplo el funcionamiento del menu principal, la transición entre escenas, la distribución random de arboles y el sistema de selecciones correcta / minijuegos.
 * Hice la gran mayoría de los escenarios distribuyendo los modelos, hice el código principal fuera del JavaScript y además alteré el mismo código JavaScript para que el funcionamiento fuera especifico de lo que yo quería.
 
 ## 7 · Pendientes para el examen
