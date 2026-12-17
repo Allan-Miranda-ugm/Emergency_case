@@ -17,6 +17,27 @@
     <div id="fade">
       <h1 id="final-message">¡Paciente estable!</h1>
     </div>
+    <!-- Results Screen -->
+<div id="results-screen" class="hidden">
+  <div id="results-card">
+    <h2>Resultados</h2>
+    <p class="results-subtitle">¡Procedimiento completado!</p>
+
+    <div class="results-stats">
+      <div class="stat-box">
+        <span class="stat-label">Tiempo empleado</span>
+        <span id="results-time" class="stat-value">00:00</span>
+      </div>
+
+      <div class="stat-box">
+        <span class="stat-label">Errores cometidos</span>
+        <span id="results-mistakes" class="stat-value">0</span>
+      </div>
+    </div>
+
+    <p class="results-note">Saliendo al menú principal...</p>
+  </div>
+</div>
 
     <!-- HUD de Minijuegos -->
     <div id="minigame-hud" class="hidden">
@@ -169,7 +190,81 @@
       #fade.active #final-message {
         opacity: 1;
       }
+/* Results Screen */
+#results-screen {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.85);
+  z-index: 9000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: Arial, sans-serif;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
 
+#results-screen.visible {
+  opacity: 1;
+}
+
+#results-card {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  padding: 32px 40px;
+  text-align: center;
+  color: #ffffff;
+  width: 360px;
+  max-width: 90%;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+#results-card h2 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  color: #7dd3fc;
+}
+
+.results-subtitle {
+  margin: 0 0 24px;
+  font-size: 15px;
+  color: #4ade80;
+}
+
+.results-stats {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.stat-box {
+  flex: 1;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 14px 10px;
+}
+
+.stat-label {
+  display: block;
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  display: block;
+  font-size: 26px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.results-note {
+  margin: 0;
+  font-size: 13px;
+  color: #94a3b8;
+}
       .hidden {
         display: none !important;
       }
@@ -1150,14 +1245,18 @@ AFRAME.registerComponent('mobile-movement', {
         }
       }
 
-      function failGame(message) {
+     function failGame(message) {
+  mistakes++;
+
   cleanupMinigame(false, false);
   shardEl.setAttribute('visible', true);
   showFailMessage(message);
   playSound(errorSound);
+
   step = 0;
   gameFinished = false;
 }
+
 
       minigameCancelBtn.addEventListener('click', () => {
         cleanupMinigame(step >= 4, step >= 1);
@@ -1506,6 +1605,7 @@ AFRAME.registerComponent('mobile-movement', {
       wrapOverlay.addEventListener('pointercancel', stopWrapDrag);
 
       function completeBandageMinigame() {
+        completionTimeMs = Date.now() - startTime;
         updateBandageVisuals(1);
         cleanupMinigame(true, true); // Mantener el vendaje 3D puesto en la pierna y la toalla
 
@@ -1527,6 +1627,7 @@ AFRAME.registerComponent('mobile-movement', {
 
         // Respaldo por si el navegador bloquea el audio
         setTimeout(triggerVictory, 3500);
+        
       }
 
       // --- MINIJUEGO 2B: DESINFECTAR CON SPRAY (3 CLICS EN LA HERIDA) ---
@@ -1683,19 +1784,57 @@ AFRAME.registerComponent('mobile-movement', {
   }
 });
 
-      function victoryTransition() {
-        if (transitioning) return;
-        transitioning = true;
+     function victoryTransition() {
+  if (transitioning) return;
+  transitioning = true;
 
-        document.querySelector('#final-message').innerText = '¡Paciente estable!';
-        finishSound.play().catch(() => {});
-        fade.classList.add('active');
+  setCameraLookEnabled(false);
 
-        setTimeout(function () {
-          window.location.href = 'index.html';
-        }, 5000);
-      }
+  // Calculate final statistics
+  const totalSeconds = Math.max(
+    0,
+    Math.round(completionTimeMs / 1000)
+  );
 
+  resultsTimeEl.textContent = formatTime(totalSeconds);
+  resultsMistakesEl.textContent = mistakes;
+
+  // Show results screen
+  resultsScreen.classList.remove('hidden');
+
+  requestAnimationFrame(() => {
+    resultsScreen.classList.add('visible');
+  });
+
+  // Show results for 5 seconds
+  setTimeout(function () {
+    document.querySelector('#final-message').innerText = '¡Paciente estable!';
+
+    finishSound.play().catch(() => {});
+    fade.classList.add('active');
+
+    // Return to main menu
+    setTimeout(function () {
+      window.location.href = 'index.html';
+    }, 2500);
+
+  }, 5000);
+}
+// RESULTS SCREEN
+const resultsScreen = document.querySelector('#results-screen');
+const resultsTimeEl = document.querySelector('#results-time');
+const resultsMistakesEl = document.querySelector('#results-mistakes');
+
+let startTime = Date.now();
+let completionTimeMs = 0;
+let mistakes = 0;
+
+function formatTime(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
       // PANTALLA DE CARGA
 const loadingScreen = document.querySelector('#loading-screen');
 
@@ -1704,6 +1843,7 @@ sceneEl.addEventListener('loaded', function () {
   // que la escena ya esté completamente visible
   setTimeout(() => {
     loadingScreen.classList.add('loaded');
+    startTime = Date.now();
 
     // Elimina la pantalla después del fundido
     setTimeout(() => {
